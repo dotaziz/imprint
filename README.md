@@ -16,9 +16,9 @@
 
 Most AI study tools do the work for you. They summarise the chapter, answer your questions and hand you a quiz to skim. It feels productive, and by next week it's gone.
 
-Imprint works the other way round. It doesn't offer a digest to read instead of the book, and it never shows an answer before you've tried. You read, you close the book, and you write. The agents behind it only do what a patient tutor would: notice what you left out, ask about it again in a new way, check your working line by line, and decide which day it comes back.
+Imprint works the other way round: you read and do the hard work of learning yourself. The agents behind it only do what a patient tutor would, by noticing what you left out, asking about it again in a new way, checking your working line by line, and deciding which day it comes back. That last part uses a fixed formula, either [FSRS-6](https://github.com/open-spaced-repetition/fsrs4anki/wiki/The-Algorithm), the adaptive scheduler behind modern Anki, or [Leitner boxes](https://en.wikipedia.org/wiki/Leitner_system) on the *Make It Stick* ladder (a day, three days, a week, a month). The same answers always give the same schedule.
 
-Think of it as Anki where you never make a card or grade yourself, and where every answer is written, not flipped. It runs on your own computer, with the Claude or ChatGPT plan you already have.
+Think of it as Anki where you never make a card or grade yourself, and where agents do the bookkeeping for you. It runs on your own computer, with the Claude or ChatGPT plan you already have.
 
 ## Download
 
@@ -29,12 +29,6 @@ Think of it as Anki where you never make a card or grade yourself, and where eve
 | **Mac with Intel chip** | [Imprint for Mac (Intel)](https://github.com/dotaziz/imprint/releases/latest/download/Imprint-macOS-x64.dmg) |
 | **Linux** | [AppImage](https://github.com/dotaziz/imprint/releases/latest/download/Imprint-Linux.AppImage) · [Debian / Ubuntu (.deb)](https://github.com/dotaziz/imprint/releases/latest/download/Imprint-Linux.deb) |
 
-Not sure which Mac you have? Open the Apple menu → **About This Mac**: "Chip: Apple M…" means Apple, "Processor: Intel" means Intel.
-
-When Imprint first opens, it checks for **Claude Code** or **Codex** (with a ChatGPT plan) and shows you how to install and sign in if neither is ready.
-
-The installers aren't signed yet, so your computer will ask you to confirm the first time:
-
 - **Windows:** on "Windows protected your PC", choose **More info** → **Run anyway**.
 - **Mac:** if it says Imprint can't be opened, go to **System Settings** → **Privacy & Security**, scroll down and choose **Open Anyway**.
 - **Linux (AppImage):** right-click the file → **Properties** → allow it to run as a program, then double-click it.
@@ -43,13 +37,13 @@ All releases are on the [releases page](https://github.com/dotaziz/imprint/relea
 
 ## How it helps you learn
 
-Every decision Imprint makes (when to ask, what to ask, how to give feedback) follows the research on how people learn. You don't have to learn the method to benefit from it.
+Every decision Imprint makes (when to ask, what to ask, how to give feedback) follows the research on how to learn and make it stick. You don't have to learn the method to benefit from it.
 
 | Strategy | What Imprint does |
 |---|---|
 | **Writing to learn** | You answer by hand by default: a photo, a live camera or your phone. After each section you write down everything you remember, you say ideas back in your own words, and each week you write a short paragraph on what you covered. Typing is an accessibility setting, not the default. |
 | **Active recall** | Every review is a question you answer from memory, never a card you flip. What you leave out of a free recall is exactly what comes back first. |
-| **Spaced repetition** | An FSRS-6 scheduler brings each idea back just before you would forget it, and adjusts to how you actually answer. |
+| **Spaced repetition** | Each idea comes back just before you would forget it. Choose FSRS-6, which adapts to how you actually answer, or Leitner boxes on the book's ladder, where a right answer on a later day moves an idea up a box and a miss moves it down. |
 | **Interleaved practice** | A sitting moves between ideas, sections and workspaces instead of drilling one topic, never asks the same idea twice in a row, and switches before a set is finished. |
 | **Mixed practice** | Questions change shape as an idea gets stronger: from defining and recalling to explaining, comparing, applying, solving problems and teaching it back. |
 | **Pretesting** | Before you read a section, a few questions on what's ahead prime what to look for. |
@@ -65,8 +59,6 @@ They do the bookkeeping a tutor would:
 - **Ask it again, differently.** Each idea comes back in a new form as it gets stronger, and a book's own exercises follow each chapter.
 - **Mark your page.** Handwritten or spoken answers are checked against your book, and the first wrong step is circled on your own working. When a book gives no solution, Imprint checks its own worked answer before marking with it.
 - **Keep the calendar.** Due questions arrive at your usual study times as desktop notifications, even when Imprint is closed. If your AI plan's limit runs out, your work waits and carries on by itself when it resets.
-
-They don't do your thinking. Every question waits for your attempt before any answer appears, and what Imprint keeps from a section is a short record of what you covered, not a stand-in for reading it.
 
 ## What makes it different
 
@@ -89,7 +81,7 @@ They don't do your thinking. Every question waits for your attempt before any an
 
 ## Quick start
 
-You need **Node.js 24+**, **pnpm**, **git**, **ffmpeg**, and **Claude Code** (or a ChatGPT account through Codex). The built-in camera bridge is Mac-only; browser cameras and photo uploads work everywhere.
+You need **Node.js 24+**, **pnpm**, **git**, **ffmpeg**, and **Claude Code** (or a ChatGPT account through Codex).
 
 ```sh
 git clone https://github.com/dotaziz/imprint.git
@@ -146,8 +138,6 @@ pnpm build        # interface (desktop and phone) and server
 ```
 
 `pnpm onboarding` starts a separate fresh learner on port 3002 (`PORT=3002 pnpm stop` to stop it).
-
-**Stack.** The interface is Angular (standalone components, signals, zoneless) built with `@angular/build`, styled with design tokens and Tailwind. The canvas board is a small React island around React Flow. The server is Express on Node, with SQLite. See [MIGRATION.md](MIGRATION.md) for how the interface is put together, and the [specs](specs/README.md) for how features are meant to behave.
 
 ## License
 
