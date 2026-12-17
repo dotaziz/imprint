@@ -18,6 +18,27 @@ Imprint is a study desk that runs on your own computer. You bring the books, pap
 
 Think of it as Anki where agents do the tedious part. You never write a card or grade yourself: agents read your pages, write the questions, mark your answers against your own material, and decide when each idea returns. Your part is the part that makes learning stick: recalling it and writing it down.
 
+## Download
+
+| Your computer | Download |
+|---|---|
+| **Windows** | [Imprint for Windows](https://github.com/dotaziz/imprint/releases/latest/download/Imprint-Windows-Setup.exe) |
+| **Mac with Apple chip** (M1 and later) | [Imprint for Mac (Apple)](https://github.com/dotaziz/imprint/releases/latest/download/Imprint-macOS-arm64.dmg) |
+| **Mac with Intel chip** | [Imprint for Mac (Intel)](https://github.com/dotaziz/imprint/releases/latest/download/Imprint-macOS-x64.dmg) |
+| **Linux** | [AppImage](https://github.com/dotaziz/imprint/releases/latest/download/Imprint-Linux.AppImage) · [Debian / Ubuntu (.deb)](https://github.com/dotaziz/imprint/releases/latest/download/Imprint-Linux.deb) |
+
+Not sure which Mac you have? Open the Apple menu → **About This Mac**: "Chip: Apple M…" means Apple, "Processor: Intel" means Intel.
+
+When Imprint first opens, it checks for **Claude Code** or **Codex** (with a ChatGPT plan) and shows you how to install and sign in if neither is ready.
+
+The installers aren't signed yet, so your computer will ask you to confirm the first time:
+
+- **Windows:** on "Windows protected your PC", choose **More info** → **Run anyway**.
+- **Mac:** if it says Imprint can't be opened, go to **System Settings** → **Privacy & Security**, scroll down and choose **Open Anyway**.
+- **Linux (AppImage):** right-click the file → **Properties** → allow it to run as a program, then double-click it.
+
+All releases are on the [releases page](https://github.com/dotaziz/imprint/releases).
+
 ## How it helps you learn
 
 Every decision Imprint makes (when to ask, what to ask, how to give feedback) follows the research on how people learn. You don't have to learn the method to benefit from it.

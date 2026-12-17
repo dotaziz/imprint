@@ -36,14 +36,20 @@ linux:
   syncDesktopName: true
   target: [AppImage, deb]
   category: Education
+  # Fixed names, so README links to releases/latest/download/<name> always fetch the newest version.
+  artifactName: Imprint-Linux.${ext}
   maintainer: Imprint contributors
 mac:
   target: dmg
   # Ad-hoc signature until a Developer ID is configured: Apple Silicon will not start an unsigned app.
   identity: '-'
   category: public.app-category.education
+  artifactName: Imprint-macOS-${arch}.${ext}
 win:
   target: nsis
 nsis:
-  oneClick: false
-  allowToChangeInstallationDirectory: true
+  # One click: installs for the current user and opens Imprint, with no wizard to step through.
+  oneClick: true
+  perMachine: false
+  runAfterFinish: true
+  artifactName: Imprint-Windows-Setup.${ext}
