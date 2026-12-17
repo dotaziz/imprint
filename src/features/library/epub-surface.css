@@ -1,0 +1,9 @@
+.library-epub { position: absolute; inset: 0; background: var(--imprint-surface); }
+.library-epub:focus-visible { outline: var(--imprint-focus-outline); outline-offset: -2px; }
+.library-epub-view { position: absolute; inset: 0 var(--imprint-space-10); display: block; }
+.library-epub[data-status="loading"] .library-epub-view { visibility: hidden; }
+.library-reader[data-study] .library-epub-view { inset: 0; }
+.library-epub-turn.ui-button { position: absolute; top: 50%; z-index: var(--imprint-z-sticky); color: var(--imprint-muted); transform: translateY(-50%); }
+.library-epub-turn[data-side="left"] { left: var(--imprint-space-1); }
+.library-epub-turn[data-side="right"] { right: var(--imprint-space-1); }
+@media (max-width: 700px) { .library-epub-view { inset: 0 var(--imprint-space-6); } }

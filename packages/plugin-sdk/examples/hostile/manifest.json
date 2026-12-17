@@ -1,0 +1,9 @@
+{
+  "id": "hostile",
+  "name": "Hostile test plugin",
+  "version": "1.0.0",
+  "minAppVersion": "0.1.0",
+  "author": "Imprint tests",
+  "description": "Tries to escape the sandbox. Every attempt should fail.",
+  "permissions": ["read:map", "commands", "views", "blocks"]
+}

@@ -1,0 +1,25 @@
+{
+  "name": "imprint-plugin",
+  "version": "0.1.0",
+  "description": "Types, helpers and the sandbox for Imprint plugins.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dotaziz/imprint.git",
+    "directory": "packages/plugin-sdk"
+  },
+  "keywords": ["imprint", "plugin", "sandbox"],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./protocol": { "types": "./dist/protocol.d.ts", "default": "./dist/protocol.js" },
+    "./frame": { "types": "./dist/frame.d.ts", "default": "./dist/frame.js" }
+  },
+  "files": ["dist", "examples", "README.md", "LICENSE"],
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "prepublishOnly": "npm run build"
+  }
+}

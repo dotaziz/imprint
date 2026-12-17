@@ -1,0 +1,40 @@
+@if (saved(); as saved) {
+  <section appSettingsGroup title="Email">
+    <div appAwayToggleRow label="Send questions by email" [checked]="saved.email.enabled" (checkedChange)="mail({ enabled: $event })"></div>
+    <div appAwayTextRow label="Address" type="email" autoComplete="email" [value]="saved.email.address" [save]="saveEmail.address"></div>
+    <div appAwayTextRow label="User name" autoComplete="username" [placeholder]="saved.email.address" [value]="saved.email.user" [save]="saveEmail.user"></div>
+    <div appAwayTextRow label="App password" type="password" autoComplete="new-password" secret [placeholder]="saved.email.hasPassword ? hidden : ''" value="" [save]="saveEmail.password"></div>
+    <div appAwayTextRow label="SMTP server" [spellCheck]="false" [value]="saved.email.smtpHost" [save]="saveEmail.smtpHost"></div>
+    <div appAwayTextRow label="SMTP port" inputClass="settings-compact" type="number" inputMode="numeric" [min]="1" [max]="65535"
+      [value]="saved.email.smtpPort ? '' + saved.email.smtpPort : ''" [save]="saveEmail.smtpPort"></div>
+    <div appAwayTextRow label="IMAP server" [spellCheck]="false" [value]="saved.email.imapHost" [save]="saveEmail.imapHost"></div>
+    <div appAwayTextRow label="IMAP port" inputClass="settings-compact" type="number" inputMode="numeric" [min]="1" [max]="65535"
+      [value]="saved.email.imapPort ? '' + saved.email.imapPort : ''" [save]="saveEmail.imapPort"></div>
+    <div class="settings-row settings-row-actions">
+      @if (status().email.sent) { <span class="settings-status" role="status">Sent</span> }
+      <button appUiButton variant="outline" size="sm" [loading]="!!status().email.testing" (click)="test('email')">Send a test</button>
+    </div>
+    @if (status().email.error; as error) { <div appUiAlert slot="after" variant="destructive" dismissible (dismiss)="setChannel('email', {})">{{ error }}</div> }
+  </section>
+  <section appSettingsGroup title="WhatsApp">
+    <div appAwayToggleRow label="Send questions by WhatsApp" [checked]="saved.whatsapp.enabled" (checkedChange)="chat({ enabled: $event })"></div>
+    <div appAwayTextRow label="Your number" type="tel" autoComplete="tel" placeholder="+15550100" [value]="saved.whatsapp.number" [save]="saveWhatsApp.number"></div>
+    <div appAwayTextRow label="Phone number ID" inputMode="numeric" [spellCheck]="false" [value]="saved.whatsapp.phoneNumberId" [save]="saveWhatsApp.phoneNumberId"></div>
+    <div appAwayTextRow label="Access token" type="password" autoComplete="off" secret [placeholder]="saved.whatsapp.hasToken ? hidden : ''" value="" [save]="saveWhatsApp.accessToken"></div>
+    <div appAwayTextRow label="App secret" type="password" autoComplete="off" secret [placeholder]="saved.whatsapp.hasAppSecret ? hidden : ''" value="" [save]="saveWhatsApp.appSecret"></div>
+    @if (saved.whatsapp.verifyToken) {
+      <div class="settings-row">
+        <label class="settings-row-label" for="away-verify-token">Verify token</label>
+        <input appUiInput id="away-verify-token" class="settings-text" readonly spellcheck="false" [value]="saved.whatsapp.verifyToken" (focus)="$any($event.target).select()" />
+      </div>
+    }
+    <div class="settings-row settings-row-actions">
+      @if (status().whatsapp.sent) { <span class="settings-status" role="status">Sent</span> }
+      <button appUiButton variant="outline" size="sm" [loading]="!!status().whatsapp.testing" (click)="test('whatsapp')">Send a test</button>
+    </div>
+    @if (status().whatsapp.error; as error) { <div appUiAlert slot="after" variant="destructive" dismissible (dismiss)="setChannel('whatsapp', {})">{{ error }}</div> }
+  </section>
+} @else if (loadError()) {
+  <div appUiAlert variant="destructive">{{ loadError() }}</div>
+}
+

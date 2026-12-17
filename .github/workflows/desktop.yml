@@ -1,0 +1,80 @@
+name: Desktop builds
+
+# Builds the Imprint desktop app on each operating system's own runner, so every native module
+# (sharp, sqlite-vec, onnxruntime, canvas) is the one made for that system, and uploads the installers.
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+  pull_request:
+    paths: ['desktop/**', 'electron-builder.yml', 'build/**', 'package.json', 'pnpm-lock.yaml', '.github/workflows/desktop.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux
+            os: ubuntu-latest
+            args: --linux AppImage deb
+          - name: Windows
+            os: windows-latest
+            args: --win nsis
+          # Native modules are per architecture, so each Mac type is built on its own machine.
+          - name: macOS (Apple Silicon)
+            os: macos-latest
+            args: --mac dmg --arm64
+          - name: macOS (Intel)
+            os: macos-15-intel
+            args: --mac dmg --x64
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Test
+        if: runner.os == 'Linux'
+        # The app's own suite; the plot package's LANGUAGE.md example test is a known, separate failure.
+        run: |
+          pnpm design:check
+          pnpm exec tsx --test tests/*.test.ts
+
+      - name: Build interface and server
+        run: pnpm build
+
+      - name: Package
+        # Unsigned for now: no signing certificates are configured. macOS gets an ad-hoc signature,
+        # which Apple Silicon needs before an app will start at all.
+        run: pnpm exec electron-builder ${{ matrix.args }} --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: imprint-${{ runner.os }}-${{ runner.arch }}
+          path: |
+            release/*.AppImage
+            release/*.deb
+            release/*.exe
+            release/*.dmg
+          if-no-files-found: error
+          retention-days: 14

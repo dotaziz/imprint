@@ -1,0 +1,251 @@
+/* Imprint: warm paper with a restrained teal accent. Rules in design/DESIGN-LANGUAGE.md. */
+:root {
+  color-scheme: light;
+  --imprint-bg: #f3eee3;
+  --imprint-surface: #fffdf8;
+  --imprint-surface-raised: var(--imprint-surface);
+  --imprint-subtle: #ebe5d7;
+  --imprint-text: #33322e;
+  --imprint-muted: #5e5a51;
+  --imprint-border: #d9d1c1;
+  --imprint-control-border: #8a8474;
+  --imprint-accent: #176b76;
+  --imprint-accent-hover: #10515a;
+  --imprint-accent-soft: #e4e8e6;
+  --imprint-action: #4d585a;
+  --imprint-action-hover: #333e40;
+  --imprint-on-accent: #ffffff;
+  --imprint-focus: var(--imprint-accent);
+  --imprint-highlight: #f3e3b3;
+  --imprint-brand: #c8622a;
+  --imprint-secondary: #596a74;
+  --imprint-sidebar: #ece5d5;
+  --imprint-sidebar-active: #ddd4c0;
+  --imprint-sidebar-text: var(--imprint-text);
+  --imprint-sidebar-muted: var(--imprint-muted);
+  --imprint-sidebar-border: var(--imprint-border);
+  --imprint-success: #3d7054;
+  --imprint-success-soft: #e6efe7;
+  --imprint-danger: #a13c35;
+  --imprint-danger-soft: #fbece8;
+  --imprint-accent-border: color-mix(in srgb, var(--imprint-accent) 40%, var(--imprint-accent-soft));
+  --imprint-success-border: color-mix(in srgb, var(--imprint-success) 40%, var(--imprint-success-soft));
+  --imprint-danger-border: color-mix(in srgb, var(--imprint-danger) 40%, var(--imprint-danger-soft));
+  --imprint-overlay: #111b24cc;
+  --imprint-photo-bg: #17282f;
+  /* Scannable codes stay dark on light in both themes. */
+  --imprint-code-ink: #1b1a17;
+  --imprint-code-paper: #fffdf8;
+  /* Figures in questions are drawn in black, so they sit on paper in both themes. */
+  --imprint-figure-paper: var(--imprint-code-paper);
+  --imprint-user-bubble: color-mix(in srgb, var(--imprint-secondary) 9%, var(--imprint-surface));
+  --imprint-shadow-color: var(--imprint-text);
+  --imprint-shadow-cool: #8d9aab;
+  --imprint-reading-line: var(--imprint-secondary);
+  --imprint-reading-line-track: var(--imprint-subtle);
+  --imprint-selected-surface: var(--imprint-surface-raised);
+  --imprint-selected-border: var(--imprint-control-border);
+
+  /* Course tints identify courses only. Border is the soft fill mixed 40% towards the ink. */
+  --imprint-tint-sky-soft: #e3ecf6;
+  --imprint-tint-sky-ink: #2b5582;
+  --imprint-tint-iris-soft: #ece7f5;
+  --imprint-tint-iris-ink: #563f8c;
+  --imprint-tint-plum-soft: #f3e6f1;
+  --imprint-tint-plum-ink: #773a6c;
+  --imprint-tint-sand-soft: #f3ebdc;
+  --imprint-tint-sand-ink: #6b4f1d;
+  --imprint-tint-moss-soft: #edf0de;
+  --imprint-tint-moss-ink: #4a5a1f;
+  --imprint-tint-stone-soft: #e8ebed;
+  --imprint-tint-stone-ink: #44535c;
+  --imprint-tint-sky-border: color-mix(in srgb, var(--imprint-tint-sky-ink) 40%, var(--imprint-tint-sky-soft));
+  --imprint-tint-iris-border: color-mix(in srgb, var(--imprint-tint-iris-ink) 40%, var(--imprint-tint-iris-soft));
+  --imprint-tint-plum-border: color-mix(in srgb, var(--imprint-tint-plum-ink) 40%, var(--imprint-tint-plum-soft));
+  --imprint-tint-sand-border: color-mix(in srgb, var(--imprint-tint-sand-ink) 40%, var(--imprint-tint-sand-soft));
+  --imprint-tint-moss-border: color-mix(in srgb, var(--imprint-tint-moss-ink) 40%, var(--imprint-tint-moss-soft));
+  --imprint-tint-stone-border: color-mix(in srgb, var(--imprint-tint-stone-ink) 40%, var(--imprint-tint-stone-soft));
+
+  --imprint-elevation-0: none;
+  --imprint-elevation-1: 0 3px 12px color-mix(in srgb, var(--imprint-shadow-color) 5%, transparent);
+  --imprint-elevation-2: 0 4px 30px color-mix(in srgb, var(--imprint-shadow-cool) 35%, transparent);
+  --imprint-elevation-3: 0 12px 40px var(--imprint-overlay);
+  --imprint-shadow: var(--imprint-elevation-1);
+
+  --imprint-font-ui: 'DM Sans', system-ui, sans-serif;
+  --imprint-font-reading: 'Newsreader', Georgia, serif;
+  --imprint-font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --imprint-text-2xs: .6875rem;
+  --imprint-text-xs: .75rem;
+  --imprint-text-sm: .8125rem;
+  --imprint-text-md: .875rem;
+  --imprint-text-lg: 1rem;
+  --imprint-text-xl: 1.25rem;
+  --imprint-text-2xl: 1.55rem;
+  --imprint-text-3xl: clamp(2rem, 3vw, 3rem);
+  --imprint-text-reading: 1.0625rem;
+  --imprint-leading-tight: 1.2;
+  --imprint-leading-ui: 1.45;
+  --imprint-leading-reading: 1.65;
+  --imprint-measure: 68ch;
+  --imprint-page-width: 880px;
+  --imprint-conversation-width: 720px;
+  --imprint-tracking-tight: -0.01em;
+  --imprint-weight-light: 300;
+  --imprint-weight-regular: 400;
+  --imprint-weight-medium: 500;
+  --imprint-weight-strong: 600;
+
+  --imprint-space-1: 4px;
+  --imprint-space-2: 8px;
+  --imprint-space-3: 12px;
+  --imprint-space-4: 16px;
+  --imprint-space-5: 20px;
+  --imprint-space-6: 24px;
+  --imprint-space-8: 32px;
+  --imprint-space-10: 40px;
+  --imprint-space-12: 48px;
+  --imprint-space-16: 64px;
+
+  --imprint-radius-small: 4px;
+  --imprint-radius-control: 8px;
+  --imprint-radius-surface: 12px;
+  --imprint-radius-full: 9999px;
+  --imprint-radius-surface-inner: calc(var(--imprint-radius-surface) - 1px);
+  --radius: var(--imprint-radius-control);
+
+  --imprint-control-height: 36px;
+  --imprint-control-compact: 30px;
+  --imprint-control-large: 44px;
+  --imprint-target-min: 44px;
+
+  --imprint-focus-width: 2px;
+  --imprint-focus-offset: 2px;
+  --imprint-focus-outline: var(--imprint-focus-width) solid var(--imprint-focus);
+
+  --imprint-duration-instant: 80ms;
+  --imprint-duration-fast: 150ms;
+  --imprint-duration-base: 200ms;
+  --imprint-duration-slow: 320ms;
+  --imprint-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --imprint-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
+  --imprint-z-sticky: 30;
+  --imprint-z-overlay: 100;
+  --imprint-z-popover: 120;
+  --imprint-z-toast: 140;
+}
+
+:root[data-density="compact"] {
+  --imprint-control-height: 32px;
+  --imprint-control-compact: 28px;
+}
+
+/* Opt-in: set data-theme="dark", or "system" to follow the OS. Light stays the default. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --imprint-bg: #1b1a17;
+  --imprint-surface: #23211d;
+  --imprint-surface-raised: #2a2824;
+  --imprint-subtle: #2f2c27;
+  --imprint-text: #e8e5dc;
+  --imprint-muted: #a9a397;
+  --imprint-border: #3d3933;
+  --imprint-control-border: #777164;
+  --imprint-accent: #62b5be;
+  --imprint-accent-hover: #86c8cf;
+  --imprint-accent-soft: #1f3437;
+  --imprint-action: #dfe2dc;
+  --imprint-action-hover: #f4f5f1;
+  --imprint-on-accent: #14191a;
+  --imprint-highlight: #5a4a1f;
+  --imprint-secondary: #9aabb5;
+  --imprint-sidebar: #171613;
+  --imprint-sidebar-active: #34312b;
+  --imprint-success: #86c39e;
+  --imprint-success-soft: #1f3328;
+  --imprint-danger: #ec8d83;
+  --imprint-danger-soft: #3a2422;
+  --imprint-tint-sky-soft: #22344a;
+  --imprint-tint-sky-ink: #a6c8ee;
+  --imprint-tint-iris-soft: #302a48;
+  --imprint-tint-iris-ink: #c6b8ef;
+  --imprint-tint-plum-soft: #3d2a3b;
+  --imprint-tint-plum-ink: #e7b6dc;
+  --imprint-tint-sand-soft: #3d3422;
+  --imprint-tint-sand-ink: #e0c48f;
+  --imprint-tint-moss-soft: #33361f;
+  --imprint-tint-moss-ink: #cdd69a;
+  --imprint-tint-stone-soft: #2c363c;
+  --imprint-tint-stone-ink: #b9c7d0;
+  --imprint-overlay: #000000b3;
+  --imprint-shadow-color: #000000;
+  --imprint-elevation-1: 0 1px 2px color-mix(in srgb, var(--imprint-shadow-color) 30%, transparent);
+  --imprint-elevation-2: 0 8px 24px color-mix(in srgb, var(--imprint-shadow-color) 45%, transparent);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] {
+    color-scheme: dark;
+    --imprint-bg: #1b1a17;
+    --imprint-surface: #23211d;
+    --imprint-surface-raised: #2a2824;
+    --imprint-subtle: #2f2c27;
+    --imprint-text: #e8e5dc;
+    --imprint-muted: #a9a397;
+    --imprint-border: #3d3933;
+    --imprint-control-border: #777164;
+    --imprint-accent: #62b5be;
+    --imprint-accent-hover: #86c8cf;
+    --imprint-accent-soft: #1f3437;
+    --imprint-action: #dfe2dc;
+    --imprint-action-hover: #f4f5f1;
+    --imprint-on-accent: #14191a;
+    --imprint-highlight: #5a4a1f;
+    --imprint-secondary: #9aabb5;
+    --imprint-sidebar: #171613;
+    --imprint-sidebar-active: #34312b;
+    --imprint-success: #86c39e;
+    --imprint-success-soft: #1f3328;
+    --imprint-danger: #ec8d83;
+    --imprint-danger-soft: #3a2422;
+  --imprint-tint-sky-soft: #22344a;
+  --imprint-tint-sky-ink: #a6c8ee;
+  --imprint-tint-iris-soft: #302a48;
+  --imprint-tint-iris-ink: #c6b8ef;
+  --imprint-tint-plum-soft: #3d2a3b;
+  --imprint-tint-plum-ink: #e7b6dc;
+  --imprint-tint-sand-soft: #3d3422;
+  --imprint-tint-sand-ink: #e0c48f;
+  --imprint-tint-moss-soft: #33361f;
+  --imprint-tint-moss-ink: #cdd69a;
+  --imprint-tint-stone-soft: #2c363c;
+  --imprint-tint-stone-ink: #b9c7d0;
+    --imprint-overlay: #000000b3;
+    --imprint-shadow-color: #000000;
+    --imprint-elevation-1: 0 1px 2px color-mix(in srgb, var(--imprint-shadow-color) 30%, transparent);
+    --imprint-elevation-2: 0 8px 24px color-mix(in srgb, var(--imprint-shadow-color) 45%, transparent);
+  }
+}
+
+[data-tint="sky"] { --tint-soft: var(--imprint-tint-sky-soft); --tint-border: var(--imprint-tint-sky-border); --tint-ink: var(--imprint-tint-sky-ink); }
+[data-tint="iris"] { --tint-soft: var(--imprint-tint-iris-soft); --tint-border: var(--imprint-tint-iris-border); --tint-ink: var(--imprint-tint-iris-ink); }
+[data-tint="plum"] { --tint-soft: var(--imprint-tint-plum-soft); --tint-border: var(--imprint-tint-plum-border); --tint-ink: var(--imprint-tint-plum-ink); }
+[data-tint="sand"] { --tint-soft: var(--imprint-tint-sand-soft); --tint-border: var(--imprint-tint-sand-border); --tint-ink: var(--imprint-tint-sand-ink); }
+[data-tint="moss"] { --tint-soft: var(--imprint-tint-moss-soft); --tint-border: var(--imprint-tint-moss-border); --tint-ink: var(--imprint-tint-moss-ink); }
+[data-tint="stone"] { --tint-soft: var(--imprint-tint-stone-soft); --tint-border: var(--imprint-tint-stone-border); --tint-ink: var(--imprint-tint-stone-ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --imprint-duration-instant: 0ms;
+    --imprint-duration-fast: 0ms;
+    --imprint-duration-base: 0ms;
+    --imprint-duration-slow: 0ms;
+  }
+}
+
+@media (pointer: coarse) {
+  :root {
+    --imprint-control-height: var(--imprint-target-min);
+    --imprint-control-compact: var(--imprint-target-min);
+  }
+}

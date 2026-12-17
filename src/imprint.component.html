@@ -1,0 +1,85 @@
+<ng-template #loading><div class="shell-loading" role="status" aria-label="Opening"><app-ui-imprint-loader [size]="48" /></div></ng-template>
+<ng-template #notFound let-title>
+  <section class="page"><header appPageHeader [title]="title"></header><a appLink="/" variant="outline">Home <svg lucideArrowRight [size]="16" /></a></section>
+</ng-template>
+
+<app-shell [waiting]="waiting()" [dueCount]="practice.due()" [showMap]="map.unlocked()" [learnerName]="appState.state()?.profile?.name"
+  [currentWorkspaceId]="context.currentWorkspaceId()" [currentAreaId]="context.currentArea()?.id" [currentDocumentId]="context.readingDocument()?.id"
+  (newArea)="creatingArea.set(true)" (newWorkspace)="workspaceArea.set($event)" (search)="togglePalette()">
+  @if (upload.error(); as error) {
+    <div appUiAlert variant="destructive" class="app-alert" dismissible (dismiss)="upload.setError('')">{{ error }}</div>
+  }
+  @if (appState.loadError() && !appState.state()) {
+    <div class="shell-error" role="alert">
+      <h1>Couldn't open Imprint.</h1><p>{{ appState.loadError() }}</p>
+      <button appUiButton variant="primary" (click)="appState.load()">Try again</button>
+    </div>
+  } @else if (learning.error() && !learning.data()) {
+    <div class="shell-error" role="alert">
+      <h1>Couldn't open Imprint.</h1><p>{{ learning.error() }}</p>
+      <button appUiButton variant="primary" (click)="learning.refresh()">Try again</button>
+    </div>
+  } @else if (!ready()) {
+    <ng-container [ngTemplateOutlet]="loading" />
+  } @else if (problem()) {
+    <ng-container [ngTemplateOutlet]="notFound" [ngTemplateOutletContext]="{ $implicit: problem() }" />
+  } @else {
+    @switch (view()) {
+      @case ('library') {
+        @if (route().markId; as markId) {
+          <app-feature-slot name="view:review" [inputs]="{ mark: { courseId: route().courseId!, markId } }" />
+        } @else {
+          <app-feature-slot name="view:library" />
+        }
+      }
+      @case ('workspace') {
+        @if (!library.data()) { <ng-container [ngTemplateOutlet]="loading" /> }
+        @else if (context.currentWorkspace() && context.currentArea()) {
+          <app-feature-slot name="view:workspace" [key]="context.currentWorkspace()!.id"
+            [inputs]="{ workspace: context.currentWorkspace(), area: context.currentArea() }" />
+        } @else { <ng-container [ngTemplateOutlet]="notFound" [ngTemplateOutletContext]="{ $implicit: 'Workspace not found' }" /> }
+      }
+      @case ('area') {
+        @if (!library.data()) { <ng-container [ngTemplateOutlet]="loading" /> }
+        @else if (context.currentArea(); as area) {
+          <app-feature-slot name="view:area" [key]="area.id" [inputs]="{ area }" />
+        } @else { <ng-container [ngTemplateOutlet]="notFound" [ngTemplateOutletContext]="{ $implicit: 'Area not found' }" /> }
+      }
+      @case ('unsorted') { <app-feature-slot name="view:unsorted" /> }
+      @case ('map') { <app-feature-slot name="view:map" /> }
+      @case ('plugin') {
+        <app-feature-slot name="view:plugin" [key]="route().pluginId + ':' + route().pluginViewId"
+          [inputs]="{ pluginId: route().pluginId, viewId: route().pluginViewId }" />
+      }
+      @case ('review') {
+        <app-feature-slot name="view:review" [key]="route().practiceTag + route().pretest"
+          [inputs]="{ courseId: route().practiceCourseId || undefined, tag: route().practiceTag || undefined, pretest: route().pretest || undefined, startNow: route().practiceStart }" />
+      }
+      @case ('settings') {
+        <app-feature-slot name="view:settings" [inputs]="{ memoryRevision: memoryRevision(), discuss: openChat, actionError: appState.actionError() }" />
+      }
+      @default {
+        <section class="page home-page">
+          <app-feature-slot name="view:home-bar" [inputs]="{ conversationId: context.homeConversationId(), open: openHomeConversation, onError: setActionError }" />
+          @if (appState.actionError(); as actionError) {
+            <div appUiAlert variant="destructive" class="app-alert" dismissible (dismiss)="appState.setActionError('')">{{ actionError }}</div>
+          }
+          <app-conversation-thread />
+          @if (learning.error(); as error) {
+            <p class="inline-error" role="alert">{{ error }}<button appUiButton variant="ghost" (click)="learning.refresh()">Reconnect</button></p>
+          }
+        </section>
+      }
+    }
+  }
+
+  <app-ui-command-palette slot="overlays" [(open)]="paletteOpen" [commands]="commands()" (queryChange)="search.setQuery($event)" label="Search"
+    placeholder="Search…" [scope]="scope()" />
+  <app-feature-slot slot="overlays" name="overlay:past-work" />
+  <app-feature-slot slot="overlays" name="overlay:plugins" [inputs]="{ navigate: go }" />
+  <app-feature-slot slot="overlays" name="dialog:name" [inputs]="{ open: creatingArea(), heading: 'New area', label: 'Area', submit: createArea }"
+    [outputs]="{ openChange: creatingAreaChange }" />
+  <app-feature-slot slot="overlays" name="dialog:name"
+    [inputs]="{ open: !!workspaceArea(), heading: 'New workspace in ' + (workspaceArea()?.title ?? ''), label: 'Workspace', submit: createWorkspace }"
+    [outputs]="{ openChange: workspaceAreaChange }" />
+</app-shell>

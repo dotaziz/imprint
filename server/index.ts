@@ -1,0 +1,45 @@
+import 'dotenv/config';
+import { createApp } from './app.js';
+import { cameraBridge } from './camera.js';
+import { dirname, join, resolve } from 'node:path';
+import { createModelRuntime } from './model-runtime.js';
+import { WorkerEmbedder } from './search-embedder.js';
+import { retrievalFromEnv } from './retrieval-service.js';
+import { WorkerTranscriber } from './voice-transcriber.js';
+
+const port = Number(process.env.PORT ?? 3001);
+const dbPath = process.env.IMPRINT_DB_PATH || '.local/imprint.sqlite';
+const modelPath = resolve(process.env.IMPRINT_MODEL_PATH || join(dirname(dbPath), 'models'));
+const embedder = new WorkerEmbedder(modelPath);
+const transcriber = new WorkerTranscriber(modelPath);
+const retrieval = retrievalFromEnv(dirname(resolve(dbPath)), line => process.stderr.write(`${line}\n`));
+const app = createApp({ runtimeFactory: store => createModelRuntime(store, dbPath), embedder, transcriber, retrieval });
+const server = app.listen(port, '127.0.0.1', () => {
+  process.stdout.write(`Imprint API listening on http://127.0.0.1:${port}\n`);
+  process.send?.({ type: 'ready', port });
+  app.locals.agent?.start();
+  app.locals.awayService.start();
+});
+let stopping = false;
+for (const signal of ['SIGINT', 'SIGTERM'] as const) process.on(signal, () => {
+  if (stopping) return;
+  stopping = true;
+  app.locals.learning.stop();
+  app.locals.aiPause?.stop();
+  app.locals.assessments.stop();
+  app.locals.library.stop();
+  app.locals.practice.stop();
+  app.locals.agent?.stop();
+  app.locals.awayService.stop();
+  app.locals.search?.stop();
+  retrieval?.stop();
+  app.locals.connections.stop();
+  app.locals.mindMaps.stop();
+  transcriber.close();
+  void app.locals.devices.stop();
+  cameraBridge.stop();
+  app.locals.modelRuntime.close();
+  const deadline = setTimeout(() => process.exit(0), 5000);
+  deadline.unref();
+  server.close(() => process.exit(0));
+});

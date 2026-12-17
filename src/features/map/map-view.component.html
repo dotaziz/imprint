@@ -1,0 +1,98 @@
+<header appPageHeader [title]="'Map'"></header>
+@if (rooms().length > 0) {
+  <div class="map-bar">
+    <app-ui-segmented-control class="map-view-switch" ariaLabel="View" [value]="mode()" (valueChange)="setMode($event)" [options]="modes" />
+    <div class="map-filters">
+      <app-ui-select ariaLabel="Area or workspace" [value]="scopeValue()" (valueChange)="setScope($event)" [groups]="scopeGroups()" />
+      @if (!outlined() && tags().length > 0) {
+        <app-ui-select ariaLabel="Topic" [value]="tag() || ALL" (valueChange)="setTag($event)" [options]="tagOptions()" />
+      }
+      @if (!outlined()) {
+        <app-ui-select ariaLabel="Period" [value]="period()" (valueChange)="setPeriod($event)" [options]="periods" />
+      }
+    </div>
+  </div>
+}
+@if (rooms().length > 0 && !outlined()) {
+  <ul class="map-legend" aria-label="Key">
+    @for (entry of key; track entry.state) { <li><i class="map-glyph" [attr.data-state]="entry.state" aria-hidden="true"></i>{{ entry.label }}</li> }
+  </ul>
+}
+@if (error()) { <div appUiAlert variant="destructive" dismissible (dismiss)="error.set('')">{{ error() }}</div> }
+
+<ng-template #loading><div class="loading-screen page-loading" role="status" aria-label="Loading"><app-ui-imprint-loader [size]="48" /></div></ng-template>
+
+<ng-template #dots let-ideas let-fallback="fallback">
+  <ul class="map-dots">
+    @for (idea of $any(ideas); track idea.id) {
+      <li [style.translate]="nudge(idea)">
+        @if (inPeriod(idea)) {
+          <a [appLink]="target(idea, fallback)" class="map-dot" [attr.data-state]="idea.state" [attr.data-idea]="idea.id" draggable="false"
+            [attr.aria-label]="dotLabel(idea)" [appUiTooltip]="ideaLabel(idea) || null"><i class="map-glyph" [attr.data-state]="idea.state" aria-hidden="true"></i></a>
+        }
+      </li>
+    }
+  </ul>
+</ng-template>
+
+@if (!data() || ideas() === undefined) {
+  <ng-container [ngTemplateOutlet]="loading" />
+} @else if (!rooms().length) {
+  <section appUiEmptyState [title]="'Nothing on the map yet'"></section>
+} @else if (outlined()) {
+  @defer (on immediate) {
+    <app-outline-map [library]="data()!" [scope]="outlineScope()" />
+  } @placeholder {
+    <ng-container [ngTemplateOutlet]="loading" />
+  }
+} @else if (mode() === 'list') {
+  <div class="map-list">
+    @for (entry of listRooms(); track entry.room.id) {
+      <section class="map-list-room" [attr.data-tint]="entry.room.tint ?? null" [attr.aria-label]="entry.room.title">
+        <a [appLink]="roomPath(entry.room)" class="map-room-title">{{ entry.room.title }}</a>
+        @if (!entry.groups.length) { <p class="map-workspace-none">{{ entry.any ? none() : 'No learnings yet' }}</p> }
+        @for (group of entry.groups; track group.id) {
+          <div class="map-list-group">
+            @if (group.title) { <a [appLink]="group.path" class="map-workspace-title">{{ group.title }}</a> }
+            <ul>
+              @for (idea of nonDue(group.ideas); track idea.id) {
+                <li><a [appLink]="target(idea, group.path)" class="map-list-idea"><i class="map-glyph" [attr.data-state]="idea.state" aria-hidden="true"></i>{{ ideaLabel(idea) }}</a></li>
+              }
+              @if (group.due > 0) {
+                <li><a [appLink]="duePath(entry.room)" class="map-list-idea"><i class="map-glyph" data-state="due" aria-hidden="true"></i>{{ group.due }} due</a></li>
+              }
+            </ul>
+          </div>
+        }
+      </section>
+    }
+  </div>
+} @else {
+  <div #plan class="map-plan" [attr.data-single]="area() ? true : null" [attr.data-dragging]="dragging() ? true : null">
+    @for (room of shown(); track room.id) {
+      <section appUiCard class="map-room" [tint]="room.tint" [attr.aria-label]="room.title">
+        <header class="map-room-head">
+          <a [appLink]="roomPath(room)" class="map-room-title">@if (room.tint) { <span appUiCourseDot [tint]="room.tint"></span> }{{ room.title }}</a>
+          @if (room.due > 0) { <a [appLink]="duePath(room)" class="map-room-due">{{ room.due }} due</a> }
+        </header>
+        <div class="map-room-floor">
+          @for (workspace of room.workspaces; track workspace.id) {
+            <div class="map-workspace">
+              <a [appLink]="workspacePath(workspace.id)" class="map-workspace-title">{{ workspace.title }}</a>
+              @if (anyInPeriod(workspace.ideas)) {
+                <ng-container [ngTemplateOutlet]="dots" [ngTemplateOutletContext]="{ $implicit: workspace.ideas, fallback: workspacePath(workspace.id) }" />
+              } @else {
+                <p class="map-workspace-none">{{ workspace.ideas.length ? none() : 'No learnings yet' }}</p>
+              }
+            </div>
+          }
+          @if (room.floor.length > 0) {
+            <ng-container [ngTemplateOutlet]="dots" [ngTemplateOutletContext]="{ $implicit: room.floor, fallback: roomPath(room) }" />
+          }
+        </div>
+      </section>
+    }
+    <app-map-links [plan]="plan" [links]="links()" [dragging]="dragging()" [layout]="layout()" />
+  </div>
+}
+<app-connect-dialog [from]="pair()?.from ?? null" [to]="pair()?.to" (openChange)="closePair($event)" (connected)="connected()" />

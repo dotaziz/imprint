@@ -1,0 +1,23 @@
+.past-work.ui-dialog-content { display: grid; gap: var(--imprint-space-4); width: min(680px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); overflow-y: auto; }
+.past-work .review-verdict-question { margin: 0; font-size: var(--imprint-text-lg); }
+
+/* Palette results with a second line, the marked match, and the scope chip. */
+.ui-command-text { flex: 1; min-width: 0; display: grid; gap: 2px; padding: 2px 0; }
+.ui-command-text > .ui-command-label { display: -webkit-box; overflow: hidden; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: var(--imprint-leading-ui); }
+.ui-command-detail { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--imprint-muted); font-size: var(--imprint-text-sm); font-variant-numeric: tabular-nums; }
+.ui-command-item mark { border-radius: var(--imprint-radius-small); background: var(--imprint-highlight); color: inherit; }
+.ui-command-scope { flex: none; display: inline-flex; align-items: center; gap: var(--imprint-space-1); max-width: 40%; height: 28px; padding: 0 2px 0 var(--imprint-space-2); border-radius: var(--imprint-radius-control); background: var(--imprint-subtle); color: var(--imprint-text); font-size: var(--imprint-text-sm); white-space: nowrap; }
+.ui-command-scope > .ui-course-dot, .ui-command-scope > span { flex: none; }
+.ui-command-scope-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ui-command-scope-clear { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--imprint-radius-small); background: transparent; color: var(--imprint-muted); cursor: pointer; }
+.ui-command-scope-clear:hover { background: var(--imprint-border); color: var(--imprint-text); }
+.ui-command-scope-clear:focus-visible { outline: var(--imprint-focus-outline); outline-offset: -2px; }
+
+@media (max-width: 760px) {
+  .ui-command-viewport { padding: 0; }
+  .ui-command-viewport > .ui-command { width: 100%; max-width: none; height: 100dvh; max-height: none; border: 0; border-radius: 0; }
+}
+.ui-command-close { display: none; }
+@media (max-width: 760px) {
+  .ui-command-close { flex: none; display: inline-flex; align-items: center; min-height: var(--imprint-target-min); padding: 0 var(--imprint-space-1); border: 0; background: transparent; color: var(--imprint-accent); font: inherit; font-size: var(--imprint-text-md); cursor: pointer; }
+}

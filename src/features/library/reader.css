@@ -1,0 +1,75 @@
+.reader-head { flex: none; background: var(--imprint-surface); }
+.reader-bar.ui-toolbar { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--imprint-space-3); height: 46px; padding: 0 var(--imprint-space-3) 0 var(--imprint-space-2); }
+.reader-bar-start { flex: 1 1 0; min-width: 0; gap: var(--imprint-space-1); }
+.reader-bar-centre { flex: none; gap: var(--imprint-space-4); }
+.reader-bar-end { flex: 1 1 0; justify-content: flex-end; min-width: max-content; gap: var(--imprint-space-1); }
+
+.reader-heading { display: grid; min-width: 0; }
+.reader-trail { font-size: var(--imprint-text-xs); line-height: var(--imprint-leading-tight); }
+.reader-title { min-width: 0; margin: 0; overflow: hidden; font-family: var(--imprint-font-reading); font-size: var(--imprint-text-lg); font-weight: var(--imprint-weight-medium); line-height: var(--imprint-leading-tight); text-overflow: ellipsis; white-space: nowrap; }
+
+.reader-page { display: flex; align-items: center; gap: var(--imprint-space-1); color: var(--imprint-muted); font-size: var(--imprint-text-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.reader-page .ui-input { min-width: 3.4em; height: var(--imprint-control-compact); padding: 0 var(--imprint-space-2); border-color: transparent; background: transparent; color: var(--imprint-text); font-size: var(--imprint-text-sm); text-align: right; font-variant-numeric: tabular-nums; }
+.reader-page .ui-input:hover { border-color: var(--imprint-control-border); }
+.reader-page .ui-input:focus-visible { border-color: var(--imprint-control-border); background: var(--imprint-surface); text-align: center; }
+.reader-page .ui-input[aria-invalid] { border-color: var(--imprint-danger); }
+.reader-zoom { display: flex; align-items: center; gap: 2px; }
+.reader-zoom-value.ui-select-trigger { width: 92px; border-color: transparent; background: transparent; font-variant-numeric: tabular-nums; }
+.reader-zoom-value.ui-select-trigger:hover { border-color: var(--imprint-control-border); }
+
+.reader-bar [data-active] { color: var(--imprint-text); }
+.reader-bar .reader-stop { margin: 0 var(--imprint-space-1); }
+.reader-importing { width: 140px; }
+.reader-line { display: block; }
+.reader-switch { display: flex; padding: var(--imprint-space-1) var(--imprint-space-2); }
+.reader-switch > .ui-segmented-control { flex: 1; }
+.reader-topbar-actions { display: contents; }
+.reader-line .ui-reading-line-track { border-radius: 0; }
+.reader-menu-danger { color: var(--imprint-danger); }
+.reader-menu-blank { display: inline-block; width: 16px; flex: none; }
+
+.library-reader[data-study] .reader-head { display: none; }
+
+.reader-pill {
+  position: absolute; bottom: var(--imprint-space-4); left: 50%; z-index: var(--imprint-z-sticky); padding: var(--imprint-space-1) var(--imprint-space-3);
+  border: 1px solid var(--imprint-border); border-radius: var(--imprint-radius-full); background: var(--imprint-surface-raised); box-shadow: var(--imprint-elevation-1);
+  color: var(--imprint-text); font-size: var(--imprint-text-sm); font-variant-numeric: tabular-nums; opacity: 0; pointer-events: none;
+  transform: translateX(-50%); transition: opacity var(--imprint-duration-base) var(--imprint-ease-out);
+}
+.reader-pill[data-shown] { opacity: 1; }
+
+.reader-contents {
+  display: flex; flex-direction: column; width: min(380px, calc(100vw - 16px)); max-height: min(560px, var(--available-height));
+  padding: var(--imprint-space-1); border: 1px solid var(--imprint-border); border-radius: var(--imprint-radius-surface);
+  background: var(--imprint-surface-raised); box-shadow: var(--imprint-elevation-2); color: var(--imprint-text); outline: none;
+}
+.reader-contents-tabs { display: flex; flex: none; }
+.reader-contents-tabs .ui-segmented-item { flex: 1; }
+.reader-contents-body { position: relative; flex: 1; min-height: 0; margin-top: var(--imprint-space-1); overflow-y: auto; overscroll-behavior: contain; }
+.reader-contents-list { margin: 0; padding: 0; list-style: none; }
+.reader-contents-row { display: flex; align-items: flex-start; padding-left: calc(var(--depth, 0) * var(--imprint-space-4)); }
+.reader-contents-toggle { display: grid; flex: none; place-items: center; width: 24px; height: 34px; padding: 0; border: 0; border-radius: var(--imprint-radius-small); background: none; color: var(--imprint-muted); cursor: pointer; }
+span.reader-contents-toggle { cursor: default; }
+.reader-contents-toggle svg { transition: transform var(--imprint-duration-fast) var(--imprint-ease-out); }
+.reader-contents-toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
+.reader-contents-toggle:hover { color: var(--imprint-text); }
+.reader-contents-item {
+  display: flex; flex: 1; align-items: center; gap: var(--imprint-space-2); width: 100%; min-width: 0; min-height: 34px; padding: 6px var(--imprint-space-2);
+  border: 0; border-radius: var(--imprint-radius-small); background: none; color: var(--imprint-text); font: inherit; font-size: var(--imprint-text-sm); text-align: left; cursor: pointer;
+}
+.reader-contents-item > svg { flex: none; color: var(--imprint-muted); }
+.reader-contents-item:hover { background: var(--imprint-subtle); }
+.reader-contents-toggle:focus-visible, .reader-contents-item:focus-visible { outline: var(--imprint-focus-outline); outline-offset: -2px; }
+.reader-contents-item[aria-current] { background: var(--imprint-selected-surface); box-shadow: inset 0 0 0 1px var(--imprint-selected-border); font-weight: var(--imprint-weight-medium); }
+.reader-contents-title { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.reader-contents-page { flex: none; color: var(--imprint-muted); font-variant-numeric: tabular-nums; }
+.reader-contents-empty { display: grid; place-items: center; margin: 0; padding: var(--imprint-space-8) var(--imprint-space-3); color: var(--imprint-muted); font-size: var(--imprint-text-sm); text-align: center; }
+.reader-contents-foot { display: flex; flex: none; justify-content: flex-end; margin-top: var(--imprint-space-1); padding-top: var(--imprint-space-1); border-top: 1px solid var(--imprint-border); }
+
+@media (pointer: coarse) {
+  .reader-contents-item { min-height: var(--imprint-target-min); }
+  .reader-contents-toggle { height: var(--imprint-target-min); }
+}
+
+/* library.css targets React's `<div class="markdown">`; Angular's host is <app-markdown class="markdown">. */
+.library-text-page > app-markdown > :first-child { margin-top: 0; }

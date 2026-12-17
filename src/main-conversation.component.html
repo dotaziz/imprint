@@ -1,0 +1,138 @@
+@if (learning.data(); as data) {
+  @if (onboarding()) {
+    <app-onboarding-conversation [data]="data.personalization" [refresh]="refresh" [discuss]="discuss" [hasAnswer]="hasAnswer()" [disabled]="blocked()" />
+  }
+  @if (empty() && !workspaceId() && !onboarding()) { <app-ui-imprint-mark class="box-mark" [size]="44" /> }
+  @if (!past() && top(); as topTemplate) { <ng-container [ngTemplateOutlet]="topTemplate" /> }
+
+  <ng-template #details let-message>
+    @if (message.materialIds?.length) {
+      <div class="message-materials"><svg lucidePaperclip [size]="12" />{{ materialTitles(message.materialIds) }}</div>
+    }
+    @if (message.role === 'assistant') {
+      <app-tool-activity [data]="data" [runId]="message.runId" [running]="message.status === 'pending' || message.status === 'streaming'" />
+    }
+  </ng-template>
+
+  <div #pane class="box-log" role="log" [attr.aria-label]="workspaceId() ? 'Workspace conversation' : 'Conversation'" aria-live="polite"
+    aria-relevant="additions text" (scroll)="scrolled(pane)">
+    <div class="box-column">
+      @for (row of rows(); track row.message.id) {
+        @let message = row.message;
+        @if (row.day) {
+          <div class="box-day" role="separator"><time [attr.datetime]="message.createdAt">{{ row.day }}</time></div>
+        }
+        @switch (row.kind) {
+          @case ('receipt') {
+            <div [id]="'main-message-' + message.id" class="main-message is-note">
+              <p class="checkin-receipt">
+                @if (message.reviewSessionId) { <svg lucideCheck [size]="13" aria-hidden="true" /> }
+                @else if (message.awayReplyId) { <svg lucideReply [size]="13" aria-hidden="true" /> }
+                @else { <svg lucideSend [size]="13" aria-hidden="true" /> }{{ message.content }}
+              </p>
+            </div>
+          }
+          @case ('cards') {
+            <div [id]="'main-message-' + message.id" class="main-message is-note">
+              <app-feature-slot [name]="row.cards!.slot" [inputs]="{ ids: row.cards!.ids }" />
+            </div>
+          }
+          @case ('message') {
+            @let run = this.run(message.runId);
+            <div [id]="'main-message-' + message.id" [attr.tabindex]="message.id === targetMessageId() ? -1 : null"
+              [class]="'main-message ' + (message.role === 'user' ? 'outgoing-exchange' : '')">
+              @if (hasBody(message)) {
+                <div appChatMessage [author]="message.role" [createdAt]="message.createdAt" [busy]="message.status === 'streaming' || message.status === 'pending'"
+                  [details]="hasDetails(message) ? details : null" [detailsContext]="{ $implicit: message }">
+                  @if (row.passage; as passage) { <blockquote class="message-passage">{{ passage.text }}<cite>p. {{ passage.page }}</cite></blockquote> }
+                  <app-markdown [source]="message.content" />
+                  <app-photo-set [ids]="message.snapshotIds || []" label="Message photo" (open)="viewer.openPhoto($event)" />
+                  <app-feature-slot name="capture:spoken-with" [inputs]="{ recordingIds: message.recordingIds, spoken: message.spoken }" />
+                  @if (message.quizTag) {
+                    <a [appLink]="tagPracticePath(message.quizTag)" variant="outline" size="sm" class="quiz-tag-start"><svg lucidePlay [size]="14" aria-hidden="true" />Start</a>
+                  }
+                </div>
+              } @else if (message.status !== 'failed' && run?.activity !== 'compacting') {
+                <app-chat-waiting />
+              }
+              @if (run?.activity === 'compacting' && message.role === 'assistant') {
+                <app-chat-waiting label="Compacting conversation…" showLabel />
+              } @else if (message.status === 'streaming' && message.content) {
+                <app-chat-waiting label="Imprint is writing…" />
+              }
+              @if (message.status === 'failed') {
+                <div class="message-error" role="alert">
+                  <p>{{ message.error || 'Imprint could not finish this reply.' }}</p>
+                  @if (run?.requestId === latestUserId()) {
+                    <button appUiButton variant="ghost" [disabled]="busy()" (click)="retry(message.runId)"><svg lucideRefreshCw [size]="14" /> Retry message</button>
+                  } @else {
+                    <button appUiButton variant="ghost" (click)="continueConversation()">Continue the conversation <svg lucideArrowRight [size]="14" /></button>
+                  }
+                </div>
+              }
+              @if (!workspaceId()) {
+                @for (id of message.proposalIds ?? []; track id) {
+                  @if (proposal(id); as item) { <article appProposalCard [proposal]="item" [refresh]="refresh" [discuss]="discuss"></article> }
+                }
+              }
+            </div>
+          }
+        }
+      }
+      @for (item of scopedPending(); track item.request.id) {
+        <div class="main-message outgoing-exchange">
+          <div appChatMessage author="user" [createdAt]="item.createdAt" arriving>
+            @if (item.request.passage; as passage) { <blockquote class="message-passage">{{ passage.text }}<cite>p. {{ passage.page }}</cite></blockquote> }
+            <app-markdown [source]="item.request.message" />
+            <app-photo-set [ids]="item.request.images || item.request.snapshotIds || []" label="Message photo" (open)="viewer.openPhoto($event)" />
+            <app-feature-slot name="capture:spoken-with" [inputs]="{ recordingIds: item.request.recordingIds, spoken: item.request.heard }" />
+          </div>
+          @if (item.status === 'failed') {
+            <div class="message-error" role="alert"><p>{{ item.error }}</p>
+              <button appUiButton variant="ghost" [disabled]="busy()" (click)="redeliver(item)"><svg lucideRefreshCw [size]="14" />Retry message</button></div>
+          } @else {
+            <app-chat-waiting label="Sending…" />
+          }
+        </div>
+      }
+      @for (item of unlinkedProposals(); track item.id) {
+        <article appProposalCard [proposal]="item" [refresh]="refresh" [discuss]="discuss"></article>
+      }
+    </div>
+  </div>
+
+  @if (past()) {
+    <div class="box-column box-past">
+      <button appUiButton variant="outline" (click)="showCurrent.emit()">Current conversation<svg lucideArrowRight [size]="15" aria-hidden="true" /></button>
+    </div>
+  } @else {
+    <ng-template #attachMenu>
+      @if (attachItems(); as items) { <ng-container [ngTemplateOutlet]="items" /> }
+      @if (data.materials.length) {
+        <app-ui-menu-separator />
+        <div appUiMenuGroup>
+          <div appUiMenuLabel>Saved materials</div>
+          @for (item of data.materials; track item.id) {
+            <button appUiMenuCheckboxItem [checked]="attached().includes(item.id)" (checkedChange)="toggleAttached(item.id, $event)">{{ item.title }}</button>
+          }
+        </div>
+      }
+    </ng-template>
+    <div class="box-column box-composer">
+      <app-chat-composer [(value)]="draft" (send)="send()" [sendDisabled]="sendDisabled()" [capture]="capture" [photosDisabled]="blocked()"
+        [maxLength]="12000" label="Message Imprint" [placeholder]="onboarding() ? 'Tell Imprint what you’d like to learn…' : 'Ask, add, find…'"
+        [attachmentItems]="attachMenu">
+        @if (attached().length) {
+          <div beforeInput class="attachment-chips">
+            @for (id of attached(); track id) {
+              <button appUiButton variant="plain" (click)="removeAttached(id)"><svg lucideFileText [size]="12" />{{ material(id) }}<svg lucideX [size]="12" /></button>
+            }
+          </div>
+        }
+        @if (!data.provider.configured) { <p class="provider-note">The tutor is not configured.</p> }
+      </app-chat-composer>
+      @if (empty() && !onboarding() && after(); as afterTemplate) { <ng-container [ngTemplateOutlet]="afterTemplate" /> }
+    </div>
+  }
+  <app-photo-viewer #viewer />
+}

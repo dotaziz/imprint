@@ -1,0 +1,55 @@
+<ng-template #panel>
+  <div #backdrop class="ui-dialog-overlay ui-command-overlay" role="presentation" [attr.data-open]="flag(presence.open())"
+    [attr.data-starting-style]="flag(presence.starting())" [attr.data-ending-style]="flag(presence.ending())" (click)="close()"></div>
+  <div class="ui-command-viewport" (click)="$event.target === $event.currentTarget && close()">
+    <div #popup data-slot="command-palette" class="ui-command" role="dialog" aria-modal="true" tabindex="-1" [attr.aria-label]="label()"
+      [attr.data-open]="flag(presence.open())" [attr.data-starting-style]="flag(presence.starting())" [attr.data-ending-style]="flag(presence.ending())">
+      <div class="ui-command-search">
+        <svg lucideSearch [size]="17" aria-hidden="true" />
+        <input #input class="ui-command-input" role="combobox" aria-autocomplete="list" aria-expanded="true" [attr.aria-controls]="listId"
+          [attr.aria-activedescendant]="active() ? listId + '-' + active() : null" [attr.aria-label]="label()" [placeholder]="placeholder()"
+          autocomplete="off" spellcheck="false" [value]="query()" (input)="typing(input.value)" (keydown)="keydown($event)" />
+        @if (scope(); as scope) {
+          <span class="ui-command-scope">@if (scope.tint) { <span appUiCourseDot [tint]="scope.tint"></span> }<span class="ui-command-scope-label">{{ scope.label }}</span>
+            <button type="button" class="ui-command-scope-clear" aria-label="Search everywhere" (click)="scope.onClear()"><svg lucideX [size]="13" /></button>
+          </span>
+        }
+        <button type="button" class="ui-command-close" (click)="close()">Cancel</button>
+      </div>
+      <div class="ui-command-empty" role="status">@if (!groups().length) {No matches}</div>
+      <div class="ui-command-list" role="listbox" [id]="listId" [attr.aria-label]="label()" [attr.data-empty]="flag(!groups().length)">
+        @for (group of groups(); track group.value) {
+          <div class="ui-command-group" role="group" [attr.aria-labelledby]="group.value ? listId + '-group-' + $index : null">
+            @if (group.value) { <div class="ui-command-group-label" [id]="listId + '-group-' + $index">{{ group.value }}</div> }
+            @for (command of group.items; track command.id) {
+              <div class="ui-command-item" role="option" [id]="optionId(command)" [attr.aria-selected]="active() === command.id"
+                [attr.aria-disabled]="command.disabled || null" [attr.data-disabled]="flag(command.disabled)" [attr.data-highlighted]="flag(active() === command.id)"
+                (pointermove)="!command.disabled && highlighted.set(command.id)" (mousedown)="$event.preventDefault()" (click)="run(command)">
+                @if (command.tint) {
+                  <span class="ui-command-icon" aria-hidden="true"><span appUiCourseDot [tint]="command.tint"></span></span>
+                } @else if (command.icon === 'imprint') {
+                  <span class="ui-command-icon" aria-hidden="true"><app-ui-imprint-icon [size]="16" /></span>
+                } @else if (isLucide(command.icon)) {
+                  <span class="ui-command-icon" aria-hidden="true"><svg [lucideIcon]="command.icon" [size]="16" /></span>
+                }
+                @if (command.detail) {
+                  <span class="ui-command-text">
+                    <span class="ui-command-label"><ng-container [ngTemplateOutlet]="text" [ngTemplateOutletContext]="{ $implicit: command, value: command.content ?? command.label }" /></span>
+                    <span class="ui-command-detail"><ng-container [ngTemplateOutlet]="text" [ngTemplateOutletContext]="{ $implicit: command, value: command.detail }" /></span>
+                  </span>
+                } @else {
+                  <span class="ui-command-label"><ng-container [ngTemplateOutlet]="text" [ngTemplateOutletContext]="{ $implicit: command, value: command.content ?? command.label }" /></span>
+                }
+                @if (command.shortcut) { <app-ui-shortcut [keys]="command.shortcut" /> }
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+</ng-template>
+
+<ng-template #text let-command let-value="value">
+  @if (isTemplate(value)) { <ng-container [ngTemplateOutlet]="value" [ngTemplateOutletContext]="{ $implicit: command }" /> } @else { {{ value }} }
+</ng-template>

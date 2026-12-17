@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'">
+<title>Imprint</title>
+<style>
+  :root { color-scheme: light dark; --bg: #f3eee3; --muted: #6b665b; --line: #d9d1c1; --brand: #c8622a; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #1b1a17; --muted: #a39d90; --line: #3d3933; } }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: grid; place-items: center; background: var(--bg); color: var(--muted);
+    font: 13px/1.4 system-ui, sans-serif; -webkit-app-region: drag; user-select: none; overflow: hidden;
+  }
+  main { display: grid; justify-items: center; gap: 28px; }
+  img { width: 240px; height: auto; animation: rise .5s ease-out both; }
+  .dark { display: none; }
+  @media (prefers-color-scheme: dark) { .light { display: none; } .dark { display: block; } }
+  .bar { width: 120px; height: 2px; border-radius: 1px; background: var(--line); overflow: hidden; }
+  .bar::after { content: ''; display: block; width: 40%; height: 100%; background: var(--brand); animation: slide 1.2s ease-in-out infinite; }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+  @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+  @media (prefers-reduced-motion: reduce) { img, .bar::after { animation: none; } }
+</style>
+</head>
+<body>
+<main>
+  <img class="light" src="brand/imprint-wordmark.svg" alt="Imprint">
+  <img class="dark" src="brand/imprint-wordmark-dark.svg" alt="Imprint">
+  <div class="bar" role="progressbar" aria-label="Opening Imprint"></div>
+</main>
+</body>
+</html>

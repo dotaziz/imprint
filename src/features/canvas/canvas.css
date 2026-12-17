@@ -1,0 +1,60 @@
+.canvas { position: relative; display: grid; grid-template-columns: 248px minmax(0, 1fr); flex: 1; min-height: 0; border: 1px solid var(--imprint-border); border-radius: var(--imprint-radius-surface); background: var(--imprint-surface); }
+.canvas-tray { display: flex; flex-direction: column; gap: var(--imprint-space-2); min-height: 0; padding: var(--imprint-space-3); border-right: 1px solid var(--imprint-border); border-radius: var(--imprint-radius-surface-inner) 0 0 var(--imprint-radius-surface-inner); background: var(--imprint-surface); overflow-y: auto; }
+.canvas-tray-search { display: flex; align-items: center; gap: var(--imprint-space-2); color: var(--imprint-muted); }
+.canvas-tray-search .ui-input { flex: 1; min-width: 0; }
+.canvas-tray-list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.canvas-tray .canvas-tray-idea.ui-button { justify-content: flex-start; width: 100%; height: auto; min-height: 32px; padding: var(--imprint-space-1) var(--imprint-space-2); font-weight: var(--imprint-weight-regular); text-align: left; white-space: normal; cursor: grab; }
+.canvas-tray-idea[data-placed] { color: var(--imprint-muted); }
+.canvas-tray-none { margin: 0; padding: var(--imprint-space-2); color: var(--imprint-muted); font-size: var(--imprint-text-sm); }
+
+.canvas-board { position: relative; min-width: 0; min-height: 0; border-radius: 0 var(--imprint-radius-surface-inner) var(--imprint-radius-surface-inner) 0; overflow: hidden; }
+.canvas-board .react-flow { color-scheme: inherit; --xy-background-pattern-dots-color-default: var(--imprint-control-border); background: transparent; color: var(--imprint-text); font-family: inherit; }
+.canvas-tools { display: flex; flex-wrap: wrap; gap: var(--imprint-space-1); }
+.canvas-tools .ui-button-outline { background: var(--imprint-surface); }
+.canvas-tools .canvas-tray-toggle.ui-button { display: none; }
+.canvas-error { position: absolute; right: var(--imprint-space-3); bottom: var(--imprint-space-3); left: var(--imprint-space-3); z-index: var(--imprint-z-sticky); }
+
+.canvas-controls { display: flex; flex-direction: column; border: 1px solid var(--imprint-border); border-radius: var(--imprint-radius-control); background: var(--imprint-surface); overflow: hidden; }
+.canvas-controls .react-flow__controls-button { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-bottom: 1px solid var(--imprint-border); background: transparent; color: var(--imprint-text); cursor: pointer; }
+.canvas-controls .react-flow__controls-button:last-child { border-bottom: 0; }
+.canvas-controls .react-flow__controls-button:hover { background: var(--imprint-subtle); }
+.canvas-controls .react-flow__controls-button svg { width: 12px; height: 12px; fill: currentColor; }
+
+.canvas-idea, .canvas-card { position: relative; box-sizing: border-box; width: 100%; height: 100%; border: 1px solid var(--imprint-border); border-radius: var(--imprint-radius-control); background: var(--imprint-surface); }
+.canvas-idea { min-height: 44px; padding: var(--imprint-space-2) var(--imprint-space-3); border-color: var(--tint-border, var(--imprint-border)); box-shadow: inset 3px 0 0 var(--tint-border, var(--imprint-border)); }
+.canvas-idea-title { display: -webkit-box; overflow: hidden; font-size: var(--imprint-text-sm); line-height: var(--imprint-leading-tight); -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
+.canvas-idea[data-due] { background: var(--imprint-subtle); }
+.canvas-idea[data-missing] { border-style: dashed; background: transparent; box-shadow: none; }
+.canvas-card { min-height: 44px; background: var(--imprint-highlight); color: var(--imprint-text); }
+.canvas-card[data-photo] { padding: 0; background: var(--imprint-surface); }
+.canvas-card img { display: block; width: 100%; height: 100%; border-radius: var(--imprint-radius-small); object-fit: cover; }
+p.canvas-card-text { margin: 0; padding: var(--imprint-space-2) var(--imprint-space-3); font-size: var(--imprint-text-sm); line-height: var(--imprint-leading-tight); overflow-wrap: anywhere; white-space: pre-wrap; }
+.canvas-card-text.ui-textarea { width: 100%; min-height: 64px; border: 0; background: transparent; font-size: var(--imprint-text-sm); resize: none; }
+
+.canvas-group { box-sizing: border-box; width: 100%; height: 100%; border: 1px dashed var(--imprint-control-border); border-radius: var(--imprint-radius-surface); background: color-mix(in srgb, var(--imprint-subtle) 45%, transparent); }
+.canvas-group-title { box-sizing: border-box; width: 100%; padding: var(--imprint-space-2) var(--imprint-space-3); border: 0; border-radius: var(--imprint-radius-surface-inner) var(--imprint-radius-surface-inner) 0 0; background: transparent; color: var(--imprint-text); font: inherit; font-family: var(--imprint-font-reading); font-size: var(--imprint-text-lg); }
+.canvas-group-title:focus-visible { outline: var(--imprint-focus-outline); outline-offset: calc(-1 * var(--imprint-focus-offset)); }
+
+.react-flow__node.selected > .canvas-idea, .react-flow__node.selected > .canvas-card, .react-flow__node.selected > .canvas-group { outline: 2px solid var(--imprint-accent); outline-offset: 2px; }
+.react-flow__node:focus-visible { outline: none; }
+.react-flow__node:focus-visible > :is(.canvas-idea, .canvas-card, .canvas-group) { outline: var(--imprint-focus-outline); outline-offset: var(--imprint-focus-offset); }
+
+.canvas-handle.react-flow__handle { width: 10px; height: 10px; border: 1px solid var(--imprint-surface); border-radius: var(--imprint-radius-full); background: var(--imprint-accent); opacity: 0; transition: opacity var(--imprint-duration-fast); }
+.react-flow__node:hover .canvas-handle, .react-flow__node.selected .canvas-handle, .react-flow.connecting .canvas-handle { opacity: 1; }
+.canvas-resize-line.react-flow__resize-control.line { border-color: var(--imprint-accent); }
+.canvas-resize-handle.react-flow__resize-control.handle { width: 8px; height: 8px; border: 1px solid var(--imprint-surface); border-radius: var(--imprint-radius-small); background: var(--imprint-accent); }
+.canvas-node-tools { display: flex; gap: 2px; padding: 2px; border: 1px solid var(--imprint-border); border-radius: var(--imprint-radius-control); background: var(--imprint-surface-raised); box-shadow: var(--imprint-elevation-1); }
+
+.canvas-edge.react-flow__edge-path { stroke: var(--imprint-muted); stroke-width: 1.5; }
+.canvas-edge-suggested.react-flow__edge-path { stroke-dasharray: 6 5; }
+.canvas-edge-selected.react-flow__edge-path { stroke: var(--imprint-accent); }
+.react-flow__connection-path { stroke: var(--imprint-accent); stroke-width: 1.5; }
+.canvas-edge-label { position: absolute; max-width: 220px; padding: 2px var(--imprint-space-2); border: 1px solid var(--imprint-border); border-radius: var(--imprint-radius-small); background: var(--imprint-surface); color: var(--imprint-text); font-size: var(--imprint-text-xs); line-height: var(--imprint-leading-tight); pointer-events: all; }
+
+@container (max-width: 640px) {
+  .canvas { grid-template-columns: minmax(0, 1fr); }
+  .canvas-tray { display: none; }
+  .canvas[data-tray] .canvas-tray { display: flex; position: absolute; inset: 52px var(--imprint-space-2) auto; z-index: var(--imprint-z-sticky); max-height: 60%; border: 1px solid var(--imprint-border); border-radius: var(--imprint-radius-surface); box-shadow: var(--imprint-elevation-2); }
+  .canvas-board { border-radius: var(--imprint-radius-surface-inner); }
+  .canvas-tools .canvas-tray-toggle.ui-button { display: inline-flex; }
+}

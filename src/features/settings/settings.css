@@ -1,0 +1,105 @@
+.page.settings-page { max-width: none; padding: var(--imprint-space-12) clamp(var(--imprint-space-5), 5vw, 72px) var(--imprint-space-16); }
+.settings-page > * { max-width: var(--imprint-page-width); margin-inline: auto; }
+.settings-layout { display: grid; grid-template-columns: 184px minmax(0, 1fr); gap: var(--imprint-space-10); align-items: start; }
+
+.settings-index { position: sticky; top: var(--imprint-space-6); display: grid; gap: 2px; }
+.settings-index > a {
+  display: block; padding: var(--imprint-space-2) var(--imprint-space-3); border-radius: var(--imprint-radius-control);
+  color: var(--imprint-muted); font-size: var(--imprint-text-md); text-decoration: none;
+  transition: background-color var(--imprint-duration-fast) var(--imprint-ease-out), color var(--imprint-duration-fast) var(--imprint-ease-out);
+}
+.settings-index > a:hover { background: var(--imprint-subtle); color: var(--imprint-text); }
+.settings-index > a[aria-current="page"] { background: var(--imprint-subtle); color: var(--imprint-text); font-weight: var(--imprint-weight-medium); }
+.settings-index > a:focus-visible { outline: var(--imprint-focus-outline); outline-offset: 2px; }
+
+.settings-section { display: grid; gap: var(--imprint-space-6); min-width: 0; }
+.settings-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--imprint-space-4); min-height: 1lh; }
+.settings-section-head h2 { margin: 0; font-size: var(--imprint-text-xl); font-weight: var(--imprint-weight-medium); line-height: var(--imprint-leading-tight); }
+.settings-saved { display: inline-flex; align-items: center; gap: var(--imprint-space-1); margin: 0 0 0 auto; color: var(--imprint-muted); font-size: var(--imprint-text-sm); }
+.settings-saved[data-state="idle"] { visibility: hidden; }
+
+/* Groups: an optional heading over one Card of rows. In the workspace sheet the same classes hold rows without a Card. */
+.settings-groups { display: grid; gap: var(--imprint-space-8); }
+.settings-group { display: grid; gap: var(--imprint-space-3); min-width: 0; }
+.settings-group > h3 { margin: 0; font-size: var(--imprint-text-lg); font-weight: var(--imprint-weight-medium); }
+.settings-group > .ui-alert { margin: 0; }
+.settings-card { display: grid; padding: 0 var(--imprint-space-5); }
+.settings-card > * + * { border-top: 1px solid var(--imprint-border); }
+
+.settings-row {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--imprint-space-2) var(--imprint-space-4);
+  min-height: var(--imprint-control-height);
+}
+.settings-card > .settings-row, .settings-card > .settings-hours, .settings-card > .devices-pairing, .settings-card > div:has(> .ui-button) { padding-block: var(--imprint-space-3); }
+.settings-row-label { flex: 1 1 180px; min-width: 0; color: var(--imprint-text); font-size: var(--imprint-text-md); }
+.settings-row > :not(.settings-row-label) { flex: none; max-width: 100%; }
+.settings-control { display: inline-flex; align-items: center; gap: var(--imprint-space-3); }
+.settings-row .ui-select-trigger { width: 260px; }
+.settings-row .ui-segmented-control { min-width: min(100%, 320px); }
+.settings-row .ui-segmented-label { white-space: nowrap; }
+.settings-row-actions { justify-content: flex-end; gap: var(--imprint-space-2); }
+.settings-text { width: 260px; }
+.settings-unit { display: inline-flex; align-items: center; gap: var(--imprint-space-2); color: var(--imprint-muted); font-size: var(--imprint-text-sm); }
+.settings-compact { width: 96px; }
+.settings-gap-general { width: 200px; }
+.settings-usage[data-total] .settings-row-label { font-weight: var(--imprint-weight-medium); }
+.settings-row .settings-status { font-variant-numeric: tabular-nums; }
+
+.settings-field { display: grid; gap: var(--imprint-space-2); max-width: 360px; }
+.settings-field > label { color: var(--imprint-text); font-size: var(--imprint-text-sm); font-weight: var(--imprint-weight-medium); }
+.settings-field .ui-select-trigger { width: 100%; }
+
+.settings-hours { display: flex; flex-wrap: wrap; align-items: center; gap: var(--imprint-space-3); }
+.settings-hours .ui-input { width: 132px; }
+
+.settings-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--imprint-space-3); }
+.settings-status { margin: 0; color: var(--imprint-muted); font-size: var(--imprint-text-sm); }
+.settings-start { justify-self: start; }
+.settings-quiet-link { color: var(--imprint-muted); }
+
+.settings-list { display: grid; margin: 0; }
+.settings-list-row { display: flex; justify-content: space-between; gap: var(--imprint-space-4); padding: var(--imprint-space-2) 0; border-bottom: 1px solid var(--imprint-border); font-size: var(--imprint-text-md); }
+.settings-list-row:last-child { border-bottom: 0; }
+.settings-list-row dt { color: var(--imprint-text); }
+.settings-list-row dd { margin: 0; color: var(--imprint-muted); font-variant-numeric: tabular-nums; }
+.settings-licences .settings-list { overflow-y: auto; }
+
+.settings-why { display: grid; gap: var(--imprint-space-3); line-height: var(--imprint-leading-ui); }
+.settings-why h3 { margin: 0; font-size: var(--imprint-text-md); font-weight: var(--imprint-weight-medium); }
+.settings-why ul { margin: var(--imprint-space-1) 0 0; padding-left: var(--imprint-space-5); color: var(--imprint-muted); }
+.settings-why p { margin: 0; color: var(--imprint-muted); }
+.settings-why a { color: var(--imprint-accent); text-underline-offset: 3px; }
+
+.settings-page .personalization-settings { gap: var(--imprint-space-6); margin: 0; }
+.settings-page .personalization-card { width: 100%; padding: var(--imprint-space-5); }
+.settings-page .personalization-card h3 { margin: 0; font-size: var(--imprint-text-lg); font-weight: var(--imprint-weight-medium); }
+.settings-page .personalization-content { margin-top: var(--imprint-space-3); font-family: var(--imprint-font-reading); font-size: var(--imprint-text-reading); }
+.settings-page .personalization-actions { margin-top: var(--imprint-space-4); }
+.settings-page .personalization-updated { margin-top: var(--imprint-space-3); font-size: var(--imprint-text-sm); }
+.settings-page .personalization-revisit { width: auto; }
+
+.settings-up { margin-left: calc(-1 * var(--imprint-space-2)); }
+.settings-index .settings-card { padding: 0; }
+.settings-index-row {
+  display: flex; align-items: center; justify-content: space-between; min-height: var(--imprint-target-min); padding: var(--imprint-space-3) var(--imprint-space-4);
+  color: var(--imprint-text); font-size: var(--imprint-text-md); text-decoration: none;
+}
+.settings-index-row > svg { color: var(--imprint-muted); }
+.settings-index-row:first-child { border-radius: var(--imprint-radius-surface-inner) var(--imprint-radius-surface-inner) 0 0; }
+.settings-index-row:last-child { border-radius: 0 0 var(--imprint-radius-surface-inner) var(--imprint-radius-surface-inner); }
+.settings-index-row:hover { background: var(--imprint-subtle); }
+.settings-index-row:focus-visible { outline: var(--imprint-focus-outline); outline-offset: -2px; }
+
+@media (max-width: 760px) {
+  .page.settings-page { padding: var(--imprint-space-6) var(--imprint-space-4) var(--imprint-space-12); }
+  .settings-layout { grid-template-columns: minmax(0, 1fr); gap: var(--imprint-space-6); }
+  .settings-index { position: static; }
+  .settings-card { padding: 0 var(--imprint-space-4); }
+  .settings-text, .settings-row .ui-select-trigger { width: 100%; min-width: 0; }
+  .settings-row .ui-segmented-label { white-space: normal; }
+  .settings-row:has(.settings-text, .ui-select-trigger, .ui-segmented-control) > :not(.settings-row-label) { flex: 1 1 100%; }
+}
+
+/* Usual times render as several card rows inside a display: contents host (Angular), so mirror the card's row rules for them. */
+.settings-card > .settings-usual-times > .settings-hours, .settings-card > .settings-usual-times > div:has(> .ui-button) { padding-block: var(--imprint-space-3); }
+.settings-card > .settings-usual-times > * + *, .settings-card > * + .settings-usual-times > :first-child { border-top: 1px solid var(--imprint-border); }

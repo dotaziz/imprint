@@ -1,0 +1,61 @@
+@if (plugins().length > 0) {
+  <section appSettingsGroup>
+    @for (plugin of plugins(); track plugin.id) {
+      @let session = host().sessions[plugin.id];
+      <section class="plugin-card" [attr.aria-label]="plugin.name">
+        <div class="plugin-card-head">
+          <div>
+            <h3>{{ plugin.name }}</h3>
+            <p class="plugin-card-meta">{{ meta(plugin) }}</p>
+          </div>
+          @if (!plugin.error) {
+            @if (plugin.enabled) { <button appUiButton variant="outline" size="sm" (click)="turnOff(plugin)">Turn off</button> }
+            @else { <button appUiButton variant="outline" size="sm" (click)="enabling.set(plugin)">Turn on</button> }
+          }
+        </div>
+        @if (plugin.description) { <p class="plugin-card-meta">{{ plugin.description }}</p> }
+        @if (plugin.error) { <p class="plugin-error">{{ plugin.error }}</p> }
+        @if (plugin.enabled && session?.failed) {
+          <div class="plugin-card-actions">
+            <p class="plugin-error">Stopped: {{ session?.failed }}</p>
+            <button appUiButton variant="ghost" size="sm" (click)="retry(plugin)">Try again</button>
+          </div>
+        }
+        @if (plugin.enabled) {
+          @for (issue of session?.issues ?? []; track issue) { <p class="plugin-card-meta">{{ issue }}</p> }
+        }
+        @if (plugin.enabled && plugin.permissions.length > 0) {
+          <ul class="plugin-permissions" aria-label="Permissions">
+            @for (permission of plugin.permissions; track permission) {
+              <li><label><app-ui-checkbox [checked]="plugin.granted.includes(permission)" (checkedChange)="grant(plugin, permission, $event)" />{{ labels[permission] }}</label></li>
+            }
+          </ul>
+        }
+        <div class="plugin-card-actions">
+          <button appUiButton variant="ghost" size="sm" (click)="removing.set(plugin)">Remove</button>
+        </div>
+      </section>
+    }
+    @if (askCap() !== null && asksImprint()) {
+      <div class="settings-row">
+        <label class="settings-row-label" for="plugin-ask-cap">Plugin questions to Imprint per day</label>
+        <input appUiInput id="plugin-ask-cap" class="settings-compact" type="number" min="0" max="200" [value]="askCap()" (input)="typeAskCap($event)" (blur)="saveAskCap()" />
+      </div>
+    }
+  </section>
+}
+<div class="settings-actions plugin-toolbar">
+  <app-ui-file-upload label="Add from .zip" accept=".zip,application/zip" (file)="install($event)" />
+  <button appUiButton variant="ghost" (click)="openFolder()"><svg lucideFolderOpen [size]="16" />Open plugins folder</button>
+</div>
+@if (error() || host().error) { <div appUiAlert variant="destructive">{{ error() || host().error }}</div> }
+<app-plugin-enable-dialog [plugin]="enabling()" (closed)="enabling.set(null)" (enabled)="enable($event)" />
+<app-ui-dialog [open]="!!removing()" (openChange)="removingChange($event)">
+  <ng-template appUiDialogContent>
+    <h2 appUiDialogTitle>Remove {{ removing()?.name }}?</h2>
+    <div appUiDialogFooter>
+      <button appUiButton variant="ghost" (click)="removing.set(null)">Cancel</button>
+      <button appUiButton variant="destructive" (click)="remove()">Remove</button>
+    </div>
+  </ng-template>
+</app-ui-dialog>

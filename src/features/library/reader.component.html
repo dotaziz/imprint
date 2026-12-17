@@ -1,0 +1,134 @@
+<header class="reader-head">
+  @if (shellNarrow()) {
+    @if (toolbarEnd(); as toolbarEnd) { <div class="reader-switch"><ng-container [ngTemplateOutlet]="toolbarEnd" /></div> }
+  } @else {
+    <div appUiToolbar class="reader-bar" aria-label="Reader" [attr.data-fit]="fit()">
+      <div appUiToolbarGroup class="reader-bar-start">
+        <a [appLink]="placePath()" variant="ghost" size="icon" [attr.aria-label]="'Back to ' + placeTitle()" [appUiTooltip]="'Back to ' + placeTitle()" tooltipSide="bottom"><svg lucideChevronLeft [size]="18" /></a>
+        <div class="reader-heading">
+          @if (fit() === 'full' && trail().length > 0) { <nav appUiBreadcrumb [items]="trail()" class="reader-trail"></nav> }
+          <h1 class="reader-title" [appUiTooltip]="title()" tooltipSide="bottom">{{ title() }}</h1>
+        </div>
+      </div>
+      @if (!narrow()) {
+        <div appUiToolbarGroup class="reader-bar-centre">
+          @if (page(); as page) {
+            <form class="reader-page" (submit)="submitJump($event)">
+              <input appUiToolbarInput aria-label="Page" inputmode="numeric" [value]="jump() ?? page.label" [attr.aria-invalid]="jumpInvalid() || null"
+                [attr.size]="Math.max(2, (jump() ?? page.label).length)" (focus)="$any($event.target).select()" (blur)="jumpBlur(); $any($event.target).value = page.label"
+                (input)="jumpInput($any($event.target).value)" />
+              <span aria-hidden="true">/ {{ count(page) }}</span>
+            </form>
+          }
+          @if (pdf() && fit() === 'full' && zoom()) {
+            <div class="reader-zoom">
+              <button appUiToolbarButton variant="ghost" size="icon" aria-label="Zoom out" appUiTooltip="Zoom out" tooltipSide="bottom" (click)="zoomTo('out')"><svg lucideMinus [size]="16" /></button>
+              <app-ui-select compact triggerClass="reader-zoom-value" ariaLabel="Zoom" [value]="zoomValue()" [options]="zoomOptions()" (valueChange)="zoomTo($event)" />
+              <button appUiToolbarButton variant="ghost" size="icon" aria-label="Zoom in" appUiTooltip="Zoom in" tooltipSide="bottom" (click)="zoomTo('in')"><svg lucidePlus [size]="16" /></button>
+            </div>
+          }
+        </div>
+      }
+      <div appUiToolbarGroup class="reader-bar-end">
+        @if (!narrow()) {
+          <button #contentsButton appUiToolbarButton variant="ghost" size="icon" aria-label="Contents" aria-keyshortcuts="C" [disabled]="!page()" appUiTooltip="Contents (C)" tooltipSide="bottom"
+            aria-haspopup="dialog" [attr.aria-expanded]="contentsOpen()" (click)="contentsOpen.set(!contentsOpen())"><svg lucideTableOfContents [size]="17" /></button>
+          <button appUiToolbarButton variant="ghost" size="icon" [attr.aria-label]="bookmarked() ? 'Bookmark this page again' : 'Bookmark this page'" [disabled]="!page()"
+            [attr.data-active]="bookmarked() ? 'true' : null" aria-keyshortcuts="B" appUiTooltip="Bookmark this page (B)" tooltipSide="bottom" (click)="naming.set(true)">
+            <svg lucideBookmark [size]="17" [style.fill]="bookmarked() ? 'currentColor' : 'none'" /></button>
+        }
+        @if (document().status === 'extracting') {
+          <app-ui-progress class="reader-importing" label="Importing" [value]="document().extractedPages" [max]="document().pageCount || 1" [valueText]="progress() + '%'" />
+        } @else {
+          <button appUiToolbarButton variant="primary" class="reader-stop" [loading]="marking()" [disabled]="!markable() || !page()" [title]="page() ? '' : 'Available once the page has loaded'" aria-keyshortcuts="M" (click)="stop()">
+            I got here@if (!narrow()) {<kbd appUiKbd aria-hidden="true">M</kbd>}</button>
+        }
+        @if (!narrow()) {
+          <button appUiToolbarButton variant="ghost" size="icon" aria-label="Study" aria-keyshortcuts="F" appUiTooltip="Study (F)" tooltipSide="bottom" (click)="enterStudy()"><svg lucideMaximize [size]="16" /></button>
+        }
+        <button #moreButton appUiToolbarButton variant="ghost" size="icon" aria-label="More" appUiTooltip="More" tooltipSide="bottom" [appUiMenuTrigger]="moreMenu"><svg lucideEllipsis [size]="18" /></button>
+        @if (toolbarEnd(); as toolbarEnd) { <ng-container [ngTemplateOutlet]="toolbarEnd" /> }
+      </div>
+    </div>
+  }
+  <app-ui-reading-line class="reader-line" size="thin" label="Reading position" [value]="page()?.page ?? null" [max]="page()?.count ?? 0"
+    [valueText]="page() ? 'Page ' + page()!.label + ' of ' + count(page()!) : undefined" />
+</header>
+<app-reader-contents [(open)]="contentsOpen" [anchor]="contentsAnchor()" [loadOutline]="loadOutline()" [page]="page()?.page ?? 1" [pageLabel]="pageLabel"
+  [bookmarks]="bookmarks()" [threads]="threads()" [marks]="marks()" (bookmark)="showBookmark($event)" (thread)="revealThread($event)" (mark)="goToMark($event)" (undo)="undo($event)" />
+@if (error() || saveError()) { <div appUiAlert variant="destructive" class="library-reader-error">{{ error() || saveError() }}</div> }
+<div class="library-reader-body">
+  @if (epub()) {
+    @defer (on immediate) {
+      <div #epub appEpubSurface [documentId]="document().id" [initialPage]="initialPage()" [position]="position()" [study]="study()"
+        [threads]="discussion() ? threads() : undefined" [askable]="!!discussion()" connectable
+        (pageChange)="page.set($event)" (positionChange)="onPosition($event)" (annotationsChange)="annotations.set($event)" (saved)="onSave($event)"
+        (activity)="surfaceActivity()" (ask)="askAboutEpub($event)" (connect)="connectFrom($event)" (openThread)="openThread($event.thread, $event.at)"></div>
+    } @placeholder {
+      <div class="library-surface-state" role="status" aria-label="Opening document"><app-ui-imprint-loader [size]="56" /></div>
+    }
+  } @else if (pdf()) {
+    @defer (on immediate) {
+      <div #pdf appPdfSurface [documentId]="document().id" [initialPage]="initialPage()" [position]="position()" [study]="study()"
+        [threads]="discussion() ? threads() : undefined" [askable]="!!discussion()" connectable
+        (pageChange)="page.set($event)" (zoomChange)="zoom.set($event)" (positionChange)="onPosition($event)" (annotations)="annotations.set($event)" (saved)="onSave($event, true)"
+        (activity)="surfaceActivity()" (ask)="askAbout($event)" (connect)="connectFrom($event)" (openThread)="openThread($event.thread, $event.at)"></div>
+    } @placeholder {
+      <div class="library-surface-state" role="status" aria-label="Opening document"><app-ui-imprint-loader [size]="56" /></div>
+    }
+  } @else {
+    <app-text-surface [documentId]="document().id" [url]="fileUrl()" [markdown]="document().format === 'md'" [initialPage]="initialPage()" [position]="position()"
+      [threads]="discussion() ? threads() : undefined" [askable]="!!discussion()" connectable
+      (pageChange)="page.set($event)" (positionChange)="onPosition($event)" (annotationsChange)="annotations.set($event)" (saved)="onSave($event)"
+      (activity)="surfaceActivity()" (ask)="askAboutText($event)" (connect)="connectFrom($event)" (openThread)="openThread($event.thread, $event.at)" />
+  }
+  @if (narrow() && !study() && page(); as page) {
+    <div class="reader-pill" [attr.data-shown]="pill() ? 'true' : null" aria-hidden="true">{{ page.label }} / {{ count(page) }}</div>
+  }
+  @if (study()) {
+    <div class="library-study-bar" [attr.data-idle]="idle() ? 'true' : null">
+      <span class="library-study-page">{{ page() ? page()!.label + ' / ' + count(page()!) : '' }}</span>
+      <button appUiButton variant="ghost" size="icon" aria-label="Leave study mode" aria-keyshortcuts="Escape F" (click)="leaveStudy()"><svg lucideMinimize [size]="14" /></button>
+    </div>
+  }
+  @if (discussion(); as discussion) {
+    @if (asking(); as asking) {
+      @for (key of [asking.passage.threadId]; track key) {
+        <section appPassageChat [thread]="asking" [discussion]="discussion" (sent)="sent($event)" (closed)="closePassage()" (open)="openConversation($event)"></section>
+      }
+    }
+  }
+</div>
+<app-connect-dialog [from]="connecting()" (openChange)="connectingChange($event)" />
+<app-name-dialog [(open)]="naming" heading="Bookmark" label="Name" action="Add" [submit]="addBookmark" />
+
+<ng-template #moreMenu>
+  <app-ui-menu side="bottom" align="end">
+    @if (narrow()) {
+      <button appUiMenuItem [disabled]="!page()" (click)="contentsOpen.set(true)"><svg lucideTableOfContents [size]="16" />Contents…</button>
+      <button appUiMenuItem [disabled]="!page()" (click)="naming.set(true)"><svg lucideBookmark [size]="16" />Bookmark this page…</button>
+      <button appUiMenuItem (click)="enterStudy()"><svg lucideMaximize [size]="16" />Study</button>
+    }
+    @if (pdf() && fit() !== 'full' && zoom()) {
+      @if (narrow()) { <app-ui-menu-separator /> }
+      <button appUiMenuItem (click)="zoomTo('in')"><svg lucideZoomIn [size]="16" />Zoom in</button>
+      <button appUiMenuItem (click)="zoomTo('out')"><svg lucideZoomOut [size]="16" />Zoom out</button>
+      <button appUiMenuItem (click)="zoomTo('page-width')"><span class="reader-menu-blank"></span>Fit width</button>
+    }
+    @if (menuItems(); as menuItems) {
+      @if (narrow() || (pdf() && zoom() && fit() !== 'full')) { <app-ui-menu-separator /> }
+      <ng-container [ngTemplateOutlet]="menuItems" />
+    }
+  </app-ui-menu>
+</ng-template>
+
+<ng-template #topBarActions>
+  <span class="reader-topbar-actions">
+    @if (document().status === 'extracting') {
+      <app-ui-progress class="reader-importing" label="Importing" [value]="document().extractedPages" [max]="document().pageCount || 1" [valueText]="progress() + '%'" />
+    } @else {
+      <button appUiButton variant="primary" class="reader-stop" [loading]="marking()" [disabled]="!markable() || !page()" [title]="page() ? '' : 'Available once the page has loaded'" aria-keyshortcuts="M" (click)="stop()">I got here</button>
+    }
+    <button #moreButton appUiButton variant="ghost" size="icon" aria-label="More" appUiTooltip="More" tooltipSide="bottom" [appUiMenuTrigger]="moreMenu"><svg lucideEllipsis [size]="18" /></button>
+  </span>
+</ng-template>

@@ -1,0 +1,60 @@
+@if (data() && draft()) {
+  <section appSettingsGroup>
+    <div class="settings-row">
+      <label class="settings-row-label" for="imprint-provider">Connection</label>
+      <span class="settings-control">
+        <span appUiBadge [tone]="providerError() ? 'danger' : 'success'">{{ providerError() ? 'Not connected' : 'Connected' }}</span>
+        <app-ui-select [id]="'imprint-provider'" [value]="draft()!.provider" [disabled]="busy()" [options]="providerOptions()" (valueChange)="chooseProvider($event)" />
+      </span>
+    </div>
+    <div class="settings-row">
+      <label class="settings-row-label" for="imprint-model">Model</label>
+      @if (providerModels().length || draft()!.model) {
+        <app-ui-select [id]="'imprint-model'" [value]="draft()!.model" [disabled]="busy()" [options]="modelOptions()" (valueChange)="chooseModel($event)" />
+      } @else { <span class="settings-status">None available</span> }
+    </div>
+    <div class="settings-row">
+      <label class="settings-row-label" for="imprint-effort">Reasoning effort</label>
+      <app-ui-select [id]="'imprint-effort'" [value]="draft()!.reasoningEffort" [disabled]="busy() || !selectedModel()" [options]="effortOptions()" (valueChange)="chooseEffort($event)" />
+    </div>
+    @if (changed()) {
+      <div class="settings-row settings-row-actions">
+        <button appUiButton variant="ghost" [disabled]="busy()" (click)="cancel()">Cancel</button>
+        <button appUiButton variant="primary" [disabled]="!modelValid()" [loading]="busy()" (click)="save()">{{ providerChanged() && providerName() ? 'Switch to ' + providerName() : 'Save' }}</button>
+      </div>
+    }
+    <ng-container ngProjectAs="[slot=after]">
+      @if (providerError()) { <div appUiAlert variant="destructive">{{ providerError() }}</div> }
+      @if (error()) {
+        <div appUiAlert variant="destructive">
+          {{ error() }}
+          <button appUiButton variant="ghost" size="sm" [disabled]="busy()" (click)="reload()">Reload models</button>
+        </div>
+      }
+    </ng-container>
+  </section>
+} @else if (error()) {
+  <div appUiAlert variant="destructive">
+    {{ error() }}
+    <button appUiButton variant="ghost" size="sm" (click)="reload()">Reload models</button>
+  </div>
+} @else {
+  <p class="settings-status" role="status">Loading models…</p>
+}
+
+<section appSettingsGroup>
+  @if (settings.profileDraft(); as profile) {
+    <div class="settings-row">
+      <label class="settings-row-label" for="imprint-language">Language</label>
+      <app-ui-select [id]="'imprint-language'" [value]="profile.language" [options]="languages" (valueChange)="changeLanguage($event)" />
+    </div>
+  }
+  <div class="settings-row">
+    <span class="settings-row-label" id="imprint-web-search">Web search</span>
+    <app-ui-checkbox aria-labelledby="imprint-web-search" [checked]="preferences.preferences().webSearch" (checkedChange)="setWebSearch($event)" />
+  </div>
+  <ng-container ngProjectAs="[slot=after]">
+    @if (profileError()) { <div appUiAlert variant="destructive" dismissible (dismiss)="profileError.set('')">{{ profileError() }}</div> }
+    @if (preferences.error()) { <div appUiAlert variant="destructive">{{ preferences.error() }}</div> }
+  </ng-container>
+</section>

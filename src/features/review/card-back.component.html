@@ -1,0 +1,102 @@
+@if (record(); as record) {
+  @let attempt = view();
+  <ng-template #card>
+    <div class="sitting-asked"><app-markdown [source]="prompt()" [workspaceLinks]="false" /></div>
+    @if (attempt?.reference) {
+      <section class="sitting-answer" [attr.aria-label]="working() ? workingLabel : 'Answer'">
+        @if (working()) { <h3 class="sitting-label">{{ attempt?.working === 'checked' ? "Imprint's working, checked" : "Imprint's working" }}</h3> }
+        <app-markdown [source]="attempt!.reference!" [workspaceLinks]="false" />
+      </section>
+    }
+    @if (attempt?.sourceQuote) { <blockquote class="sitting-quote">{{ attempt!.sourceQuote }}</blockquote> }
+    @if (citation(); as citation) {
+      <p class="sitting-citation">
+        @if (citationPath(); as path) { <a [appLink]="path" variant="ghost" size="sm">{{ citation.label }}<svg lucideArrowUpRight [size]="14" /></a> }
+        @else { {{ citation.source === 'imprint_lesson' ? 'Imprint lesson' : citation.label }} }
+      </p>
+    }
+    <div class="sitting-grade" [attr.data-status]="status()">
+      <p class="sitting-grade-line" aria-live="polite">
+        @switch (gradeLine().kind) {
+          @case ('loader') { <app-ui-imprint-loader [size]="20" [label]="$any(gradeLine()).label" /> }
+          @case ('text') { @if ($any(gradeLine()).text; as text) { {{ text }} } }
+          @default { <svg [lucideIcon]="statusIcons[status()]" [size]="16" aria-hidden="true" />{{ gradeText() }} }
+        }
+      </p>
+      @if (status() === 'failed') {
+        <div appUiAlert variant="destructive">{{ record.error || attempt?.error || 'Checking failed.' }}
+          <button appUiButton variant="ghost" size="sm" (click)="practice.retryAttempt(attemptId())">Try again</button></div>
+      }
+      @if (feedback()) {
+        @if (errors().length) {
+          <ol class="error-lines" aria-label="What to fix">@for (mark of errors(); track $index) {
+            <li><span [appInlineMarkdown]="mark.line"></span>
+              @if (mark.at; as at) {
+                <button appUiButton variant="ghost" size="sm" [attr.aria-label]="'Play from ' + clock(at.seconds)" (click)="players.play(at.recording, at.seconds)">{{ clock(at.seconds) }}</button>
+              }
+            </li>
+          }</ol>
+        } @else if (attempt?.missing?.length) {
+          <ul class="sitting-missing">@for (point of attempt!.missing!; track point) { <li [appInlineMarkdown]="point"></li> }</ul>
+        }
+        @if (attempt?.why) { <p class="sitting-why" [appInlineMarkdown]="attempt!.why"></p> }
+        @if (attempt?.oneFix) { <p class="sitting-fix" [appInlineMarkdown]="attempt!.oneFix"></p> }
+      }
+      @if (restudy()) { <blockquote class="sitting-quote">{{ restudy() }}</blockquote> }
+      @if (back()) { <p class="sitting-when">{{ back() }}</p> }
+      @if (resendable() && sending() !== 'pages') {
+        <button appUiButton variant="outline" class="sitting-resend" (click)="sending.set('pages')">{{ status() === 'irrelevant' ? 'Send another page' : 'Send a clearer page' }}</button>
+      }
+      @if (attempt?.sayBack; as sayBack) { <app-said-back [sayBack]="sayBack" /> }
+      @if (attempt?.dispute; as dispute) { <section appDisputeThread [dispute]="dispute" (retry)="retryDispute()" (end)="endDispute()"></section> }
+      @if (sayBackInvited() && sending() !== 'sayBack') {
+        <button appUiButton variant="outline" class="sitting-resend" (click)="sending.set('sayBack')">Say it back in your own words</button>
+      }
+    </div>
+    @if (error()) { <div appUiAlert variant="destructive" dismissible (dismiss)="error.set('')">{{ error() }}</div> }
+    <footer class="sitting-back-actions">
+      @if (canDisagree()) {
+        @if (shortcuts()) {
+          <button appUiButton variant="ghost" aria-keyshortcuts="D" [appUiTooltip]="disagreeTip" (click)="dialog.set('disagree')">{{ argueLabel() }}</button>
+          <ng-template #disagreeTip>{{ argueLabel() }}<app-ui-shortcut [keys]="['d']" /></ng-template>
+        } @else {
+          <button appUiButton variant="ghost" (click)="dialog.set('disagree')">{{ argueLabel() }}</button>
+        }
+      }
+      @if (attempt) {
+        <button appUiButton variant="icon" aria-label="More" [appUiMenuTrigger]="more"><svg lucideEllipsis [size]="18" /></button>
+        <ng-template #more>
+          <app-ui-menu aria-label="Question" side="top" align="start">
+            @if (!removed()) { <button appUiMenuItem (click)="dialog.set('fix')">Fix question</button> }
+            <button appUiMenuItem (click)="toggleRemoved()">{{ removed() ? 'Bring back' : 'Remove question' }}</button>
+          </app-ui-menu>
+        </ng-template>
+      }
+      @if (footer()) { <span class="sitting-back-next"><ng-content select="[slot=footer]" /></span> }
+    </footer>
+  </ng-template>
+
+  <ng-template #page>
+    @if (sending(); as sending) {
+      @for (key of [sending]; track key) {
+        <section appSendPage [draft]="attemptId() + ':' + key" [label]="sendLabel()" [send]="send" (cancelled)="this.sending.set(null)"></section>
+      }
+    } @else {
+      <section appYourPage [item]="item()" [record]="record" [errors]="errors()" [players]="players" [openPhoto]="openPhoto" [inline]="inline()"></section>
+    }
+  </ng-template>
+
+  @if (inline()) {
+    <div class="sitting-row-back"><div class="sitting-back"><ng-container [ngTemplateOutlet]="card" /></div><ng-container [ngTemplateOutlet]="page" /></div>
+  } @else {
+    <article class="ui-card sitting-card sitting-back" data-slot="card" aria-label="Answer"><ng-container [ngTemplateOutlet]="card" /></article>
+    <ng-container [ngTemplateOutlet]="page" />
+  }
+  @if (dialog() === 'disagree' && attempt) {
+    <app-disagree-dialog [view]="attempt" [blank]="blank()" [canOverride]="readable(attempt)" [paperOffered]="true" (paper)="onPaper()" (closed)="dialog.set(null)" />
+  }
+  @if (dialog() === 'fix') {
+    <app-fix-dialog [item]="item()" [attemptId]="attemptId()" [reference]="attempt?.reference ?? ''" (closed)="dialog.set(null)" />
+  }
+}
+<app-photo-viewer />

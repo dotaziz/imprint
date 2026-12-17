@@ -1,0 +1,172 @@
+<ng-template #marker let-item>
+  @if (item.count) { <span class="shell-count" aria-hidden="true">{{ item.count > 99 ? '99+' : item.count }}</span> }
+  @else if (item.dot) { <i class="shell-dot" aria-hidden="true"></i> }
+</ng-template>
+
+<ng-template #viewIcon let-item let-size="size">
+  <svg [lucideIcon]="item.icon" [size]="size" />
+</ng-template>
+
+<ng-template #settingsLink let-className>
+  <a [appLink]="navigation.sectionHref('settings')" variant="icon" size="icon" [class]="className" aria-label="Settings"
+    [attr.aria-current]="view() === 'settings' ? 'page' : null" appUiTooltip="Settings" [tooltipSide]="narrow() ? 'top' : 'right'"
+    (click)="closeDrawer()"><svg lucideSettings2 [size]="18" /></a>
+</ng-template>
+
+<ng-template #hideTip>Hide sidebar<app-ui-shortcut [keys]="placesKeys" /></ng-template>
+<ng-template #showTip>Show sidebar<app-ui-shortcut [keys]="placesKeys" /></ng-template>
+
+<ng-template #railContent>
+  <div class="rail-head">
+    <a appLink="/" variant="plain" class="rail-brand" aria-label="Home" (click)="closeDrawer()"><app-ui-imprint-wordmark [height]="24" title="" /></a>
+    @if (!narrow()) {
+      <button appUiButton variant="icon" size="icon" class="rail-hide" aria-label="Hide sidebar" [appUiTooltip]="hideTip" tooltipSide="bottom"
+        (click)="railOpen.set(false)"><svg lucideChevronsLeft [size]="18" /></button>
+    }
+  </div>
+  <nav class="rail-views" aria-label="Views">
+    @for (item of views(); track item.id) {
+      <div>
+        @if (item.to) {
+          <a [appLink]="item.to" variant="plain" class="rail-row" [attr.aria-label]="accessibleName(item)" [attr.aria-current]="item.current ? 'page' : null"
+            (click)="closeDrawer()"><ng-container [ngTemplateOutlet]="railRow" [ngTemplateOutletContext]="{ $implicit: item }" /></a>
+        } @else {
+          <button appUiButton variant="plain" class="rail-row" [attr.aria-label]="accessibleName(item)" (click)="runView(item)">
+            <ng-container [ngTemplateOutlet]="railRow" [ngTemplateOutletContext]="{ $implicit: item }" />
+          </button>
+        }
+      </div>
+    }
+  </nav>
+  <app-explorer [library]="shellLibrary" [current]="current()" [reveal]="reveal()" (opened)="closeDrawer()" (openInNewTab)="openInNewTab($event)"
+    (newArea)="createArea()" (newWorkspace)="createWorkspace($event)" />
+  <div class="rail-foot">
+    <span class="rail-learner">{{ learnerName() || 'Learner' }}</span>
+    <ng-container [ngTemplateOutlet]="settingsLink" [ngTemplateOutletContext]="{ $implicit: '' }" />
+  </div>
+</ng-template>
+
+<ng-template #railRow let-item>
+  <span class="rail-icon" aria-hidden="true"><ng-container [ngTemplateOutlet]="viewIcon" [ngTemplateOutletContext]="{ $implicit: item, size: 18 }" /></span>
+  <span class="rail-label">{{ item.label }}</span>
+  @if (item.keys && !narrow()) { <app-ui-shortcut [keys]="item.keys" /> }
+  @else { <ng-container [ngTemplateOutlet]="marker" [ngTemplateOutletContext]="{ $implicit: item }" /> }
+</ng-template>
+
+<div class="app-shell" [attr.data-rail]="railOpen() ? 'open' : 'closed'">
+  @if (!narrow()) {
+    @if (railOpen()) {
+      <aside #rail class="shell-rail" aria-label="Sidebar"><ng-container [ngTemplateOutlet]="railContent" /></aside>
+    } @else {
+      <nav class="shell-strip" aria-label="Views">
+        @for (item of views(); track item.id) {
+          <ng-template #stripTip>{{ item.label }}@if (item.keys) {<app-ui-shortcut [keys]="item.keys" />}</ng-template>
+          <div>
+            @if (item.to) {
+              <a [appLink]="item.to" variant="plain" class="strip-item" [attr.aria-label]="accessibleName(item)" [attr.aria-current]="item.current ? 'page' : null"
+                [appUiTooltip]="stripTip" tooltipSide="right" (click)="closeDrawer()">
+                <ng-container [ngTemplateOutlet]="viewIcon" [ngTemplateOutletContext]="{ $implicit: item, size: 18 }" />
+                <ng-container [ngTemplateOutlet]="marker" [ngTemplateOutletContext]="{ $implicit: item }" />
+              </a>
+            } @else {
+              <button appUiButton variant="plain" class="strip-item" [attr.aria-label]="accessibleName(item)" [appUiTooltip]="stripTip" tooltipSide="right"
+                (click)="runView(item)">
+                <ng-container [ngTemplateOutlet]="viewIcon" [ngTemplateOutletContext]="{ $implicit: item, size: 18 }" />
+                <ng-container [ngTemplateOutlet]="marker" [ngTemplateOutletContext]="{ $implicit: item }" />
+              </button>
+            }
+          </div>
+        }
+        <span class="strip-end"><ng-container [ngTemplateOutlet]="settingsLink" [ngTemplateOutletContext]="{ $implicit: 'strip-item' }" /></span>
+      </nav>
+    }
+  }
+  @if (narrow()) {
+    <app-ui-sheet side="left" [(open)]="drawerOpen" panelClass="shell-drawer" [showCloseButton]="false">
+      <ng-template appUiSheetContent>
+        <h2 appUiSheetTitle class="shell-drawer-title">Places</h2>
+        <ng-container [ngTemplateOutlet]="railContent" />
+      </ng-template>
+    </app-ui-sheet>
+  }
+  <div class="shell-main">
+    @if (narrow()) {
+      <header class="shell-topbar">
+        @if (up(); as target) {
+          <button appUiButton variant="icon" size="icon" [attr.aria-label]="upLabel()" (click)="navigation.go(target)"><svg lucideChevronLeft [size]="20" /></button>
+          <span class="topbar-title">{{ topBar()?.title ?? placeTitle() }}</span>
+        } @else {
+          <a appLink="/" variant="plain" class="topbar-brand" aria-label="Home"><app-ui-imprint-wordmark [height]="22" title="" /></a>
+        }
+        @if (topBar()?.actions; as actions) { <div class="topbar-actions"><ng-container [ngTemplateOutlet]="actions" /></div> }
+      </header>
+    } @else {
+      <header class="shell-tabs">
+        @if (!railOpen()) {
+          <button appUiButton variant="icon" size="icon" aria-label="Show sidebar" [appUiTooltip]="showTip" tooltipSide="bottom" (click)="railOpen.set(true)">
+            <svg lucidePanelLeft [size]="17" /></button>
+        }
+        <button appUiButton variant="icon" size="icon" aria-label="Back" [disabled]="!canBack()" (click)="back()"><svg lucideArrowLeft [size]="17" /></button>
+        <button appUiButton variant="icon" size="icon" aria-label="Forward" [disabled]="!canForward()" (click)="forward()"><svg lucideArrowRight [size]="17" /></button>
+        <nav class="shell-tablist" aria-label="Open tabs">
+          @for (item of tabItems(); track item.tab.id) {
+            @let active = item.tab.id === tabs.active();
+            <div class="shell-tab" [attr.data-active]="active || null" (auxclick)="auxClose($event, item.tab.id)">
+              <button type="button" class="shell-tab-open" [attr.aria-current]="active ? 'page' : null" [title]="item.label" (click)="tabs.select(item.tab.id)">
+                @if (item.icon; as icon) {
+                  <span class="shell-tab-icon" aria-hidden="true">
+                    @switch (icon.kind) {
+                      @case ('file') { <svg lucideFileText [size]="14" /> }
+                      @case ('puzzle') { <svg lucidePuzzle [size]="14" /> }
+                      @case ('house') { <svg lucideHouse [size]="14" /> }
+                      @case ('inbox') { <svg lucideInbox [size]="14" /> }
+                      @case ('tint') { @if (icon.kind === 'tint') { <span appUiCourseDot [tint]="icon.tint"></span> } }
+                    }
+                  </span>
+                }
+                <span class="shell-tab-label">{{ item.label }}</span>@if (item.detail) { <span class="shell-tab-detail">{{ item.detail }}</span> }
+              </button>
+              <button type="button" class="shell-tab-close" [attr.aria-label]="'Close ' + item.label" (click)="tabs.close(item.tab.id)"><svg lucideX [size]="13" /></button>
+            </div>
+          }
+          <button appUiButton variant="icon" size="icon" class="shell-tab-new" aria-label="New tab" appUiTooltip="New tab" tooltipSide="bottom"
+            (click)="tabs.openInNewTab('/')"><svg lucidePlus [size]="16" /></button>
+        </nav>
+        <button appUiButton variant="icon" size="icon" aria-label="Tab options" [appUiMenuTrigger]="tabMenu"><svg lucideEllipsisVertical [size]="17" /></button>
+        <ng-template #tabMenu>
+          <app-ui-menu side="bottom" align="end">
+            <button appUiMenuItem (click)="tabs.close(tabs.active())"><svg lucideX [size]="16" />Close tab</button>
+            @if (tabs.tabs().length > 1) { <button appUiMenuItem (click)="tabs.closeOthers()">Close other tabs</button> }
+          </app-ui-menu>
+        </ng-template>
+      </header>
+    }
+    <app-ai-pause-banner />
+    <main class="main-area shell-sheet" [attr.data-route]="navigation.route().view"><ng-content /></main>
+  </div>
+  @if (narrow()) {
+    <nav class="shell-bottombar" aria-label="Views">
+      @for (item of bottomViews(); track item.id) {
+        <div class="bottombar-slot">
+          @if (item.to) {
+            <a [appLink]="item.to" variant="plain" class="bottombar-item" [attr.aria-label]="accessibleName(item)" [attr.aria-current]="item.current ? 'page' : null"
+              (click)="closeDrawer()"><ng-container [ngTemplateOutlet]="bottomRow" [ngTemplateOutletContext]="{ $implicit: item }" /></a>
+          } @else {
+            <button appUiButton variant="plain" class="bottombar-item" [attr.aria-label]="accessibleName(item)" (click)="runView(item)">
+              <ng-container [ngTemplateOutlet]="bottomRow" [ngTemplateOutletContext]="{ $implicit: item }" />
+            </button>
+          }
+        </div>
+      }
+    </nav>
+  }
+  <ng-content select="[slot=overlays]" />
+</div>
+
+<ng-template #bottomRow let-item>
+  <span class="bottombar-icon" aria-hidden="true">
+    <ng-container [ngTemplateOutlet]="viewIcon" [ngTemplateOutletContext]="{ $implicit: item, size: item.id === 'places' ? 20 : 18 }" />
+    <ng-container [ngTemplateOutlet]="marker" [ngTemplateOutletContext]="{ $implicit: item }" />
+  </span>
+  <span class="bottombar-label" aria-hidden="true">{{ item.label }}</span>
+</ng-template>

@@ -1,0 +1,9 @@
+{
+  "id": "word-count",
+  "name": "Word count",
+  "version": "1.0.0",
+  "minAppVersion": "0.1.0",
+  "author": "Imprint",
+  "description": "Counts the words in your learnings, per workspace, and in wordcount blocks.",
+  "permissions": ["read:learnings", "read:library", "commands", "views", "blocks", "write:notes"]
+}

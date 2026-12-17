@@ -1,0 +1,42 @@
+@if (settings.profileDraft()) {
+  <section class="page settings-page" [attr.data-narrow]="narrow() || null">
+    @if (narrow() && section(); as current) {
+      <header appPageHeader [title]="current.title">
+        <a slot="lead" appLink="/settings" variant="ghost" size="sm" class="settings-up"><svg lucideChevronLeft [size]="16" />Settings</a>
+        <p appSettingsSaved slot="actions" [state]="page.saveState()"></p>
+      </header>
+    } @else {
+      <header appPageHeader title="Settings"></header>
+    }
+    <div class="settings-layout">
+      @if (!(narrow() && section())) {
+        <nav class="settings-index" aria-label="Settings sections">
+          @if (narrow()) {
+            <div appUiCard class="settings-card">
+              @for (item of sections; track item.id) {
+                <a [appLink]="sectionPath(item.id)" class="settings-index-row">{{ item.title }}<svg lucideChevronRight [size]="16" aria-hidden="true" /></a>
+              }
+            </div>
+          } @else {
+            @for (item of sections; track item.id) {
+              <a [appLink]="sectionPath(item.id)" [attr.aria-current]="item.id === section()?.id ? 'page' : null">{{ item.title }}</a>
+            }
+          }
+        </nav>
+      }
+      @if (section(); as current) {
+        @for (item of [current]; track item.id) {
+          <section class="settings-section" [attr.aria-labelledby]="narrow() ? null : 'settings-' + item.id + '-title'" [attr.aria-label]="narrow() ? item.title : null">
+            @if (!narrow()) {
+              <div class="settings-section-head">
+                <h2 [id]="'settings-' + item.id + '-title'">{{ item.title }}</h2>
+                <p appSettingsSaved [state]="page.saveState()"></p>
+              </div>
+            }
+            <ng-container [ngComponentOutlet]="item.Component" />
+          </section>
+        }
+      }
+    </div>
+  </section>
+}

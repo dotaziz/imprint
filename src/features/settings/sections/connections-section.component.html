@@ -1,0 +1,43 @@
+@if (status(); as status) {
+  <section appSettingsGroup title="Phones" id="devices-phones">
+    @for (phone of status.phones; track phone.id) {
+      <div class="settings-row devices-phone">
+        <span class="settings-row-label"><svg lucideSmartphone [size]="16" aria-hidden="true" />{{ phone.name }}</span>
+        <span class="settings-control">
+          @if (phone.lastSeenAt) { <span class="settings-status">{{ dayText(phone.lastSeenAt.slice(0, 10)) }}</span> }
+          <button appUiButton variant="ghost" size="sm" [loading]="busy() === phone.id" [disabled]="!!busy()" (click)="revoke(phone.id)">Revoke</button>
+        </span>
+      </div>
+    }
+    @if (status.pairing; as pairing) {
+      <div class="devices-pairing">
+        <app-pairing-code [url]="pairing.url" />
+        <span class="settings-status devices-url">{{ pairing.url.split('#')[0] }}</span>
+        <button appUiButton variant="ghost" size="sm" [loading]="busy() === 'cancel'" [disabled]="!!busy()" (click)="cancel()">Cancel</button>
+      </div>
+    } @else {
+      <div class="settings-row settings-row-actions">
+        <button appUiButton variant="outline" size="sm" [loading]="busy() === 'pair'" [disabled]="!!busy()" (click)="pair(status)">Pair a phone</button>
+      </div>
+    }
+  </section>
+  <section appSettingsGroup title="Notes folder" id="devices-folder">
+    @if (status.notesFolder.path) {
+      <div class="settings-row devices-folder-row">
+        <span class="settings-row-label">
+          <span class="devices-path">{{ status.notesFolder.path }}</span>
+          <span class="settings-status">{{ folderStatus(status) }}</span>
+        </span>
+        <button appUiButton variant="ghost" size="sm" [loading]="busy() === 'folder'" [disabled]="!!busy()" (click)="removeFolder(status)">Remove</button>
+      </div>
+    } @else {
+      <form class="settings-row devices-folder-form" (submit)="chooseFolder($event, status)">
+        <input appUiInput class="devices-folder-input" aria-labelledby="devices-folder" [value]="folder()" spellcheck="false" (input)="folder.set($any($event.target).value)" />
+        <button appUiButton type="submit" variant="outline" size="sm" [loading]="busy() === 'folder'" [disabled]="!!busy() || !folder().trim()">Choose</button>
+      </form>
+    }
+    @if (error()) { <div appUiAlert slot="after" variant="destructive" dismissible (dismiss)="error.set('')">{{ error() }}</div> }
+  </section>
+} @else if (error()) {
+  <div appUiAlert variant="destructive">{{ error() }}</div>
+}

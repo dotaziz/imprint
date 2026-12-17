@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": { "noEmit": true, "outDir": "./out-tsc/check" },
+  "files": ["src/main.ts", "src/main.phone.ts"],
+  "include": ["src/**/*.d.ts", "src/**/*.component.ts", "src/**/*.directive.ts", "src/**/*.pipe.ts", "src/**/*.service.ts", "src/**/*.store.ts", "src/**/*.routes.ts", "src/**/*.config.ts"]
+}

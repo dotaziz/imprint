@@ -1,0 +1,50 @@
+node_modules/
+dist/
+/dist-server/
+/release/
+.local/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+
+# Local identity, learning data and exports never belong in the public repo.
+.codex/
+*.codex/
+auth.json
+chatgpt-auth.json
+*.sqlite*
+*.db
+*.db-*
+*.jsonl
+*.pem
+*.key
+.npmrc
+/backups/
+/uploads/
+/screenshots/
+
+# Keep personal project plans and learner memory in .local/ instead.
+/PLAN.md
+/USER.md
+/MEMORY.md
+/TUTOR.md
+/memories/
+.imprint/
+.imprint-workspace.json
+*.workspace/
+
+audit/
+
+# Experiments and research notes stay out of the repository.
+/scratch/
+/.herd/
+/imprint-learning-research-*.docx
+
+# Git worktrees the desktop app creates inside the checkout.
+/.claude/worktrees/
+
+
+# Angular build cache.
+/.angular/

@@ -1,0 +1,262 @@
+{
+  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "version": 1,
+  "cli": {
+    "packageManager": "pnpm",
+    "analytics": false
+  },
+  "newProjectRoot": "projects",
+  "projects": {
+    "imprint": {
+      "projectType": "application",
+      "root": "",
+      "sourceRoot": "src",
+      "prefix": "app",
+      "schematics": {
+        "@schematics/angular:component": {
+          "changeDetection": "OnPush",
+          "type": "component"
+        }
+      },
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "outputPath": {
+              "base": "dist",
+              "browser": ""
+            },
+            "index": "src/index.html",
+            "browser": "src/main.ts",
+            "tsConfig": "tsconfig.app.json",
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "public"
+              },
+              {
+                "glob": "pdf.mjs",
+                "input": "node_modules/pdfjs-dist/build",
+                "output": "pdfjs/build"
+              },
+              {
+                "glob": "pdf.worker.mjs",
+                "input": "node_modules/pdfjs-dist/build",
+                "output": "pdfjs/build"
+              },
+              {
+                "glob": "**/*",
+                "input": "node_modules/pdfjs-dist/cmaps",
+                "output": "pdfjs/web/cmaps"
+              },
+              {
+                "glob": "**/*",
+                "input": "node_modules/pdfjs-dist/standard_fonts",
+                "output": "pdfjs/web/standard_fonts"
+              },
+              {
+                "glob": "**/*",
+                "input": "node_modules/pdfjs-dist/wasm",
+                "output": "pdfjs/web/wasm"
+              },
+              {
+                "glob": "**/*",
+                "input": "node_modules/pdfjs-dist/iccs",
+                "output": "pdfjs/web/iccs"
+              },
+              {
+                "glob": "{pyodide.js,pyodide.asm.mjs,pyodide-lock.json,pyodide.asm.wasm,python_stdlib.zip}",
+                "input": "node_modules/pyodide",
+                "output": "pyodide"
+              }
+            ],
+            "styles": [
+              "src/app/shell.css",
+              "src/features/library/epub-surface.css",
+              "src/components/photos/chat-photos.css",
+              "src/features/capture/capture.css",
+              "src/features/organize/organize.css",
+              "src/features/review/review.css",
+              "src/features/connections/connections.css",
+              "src/features/library/reader.css",
+              "src/library.css",
+              "src/features/home/home.css",
+              "src/features/learnings/learnings.css",
+              "node_modules/@xyflow/react/dist/base.css",
+              "src/features/canvas/canvas.css",
+              "src/features/plugins/plugins.css",
+              "src/features/settings/settings.css",
+              "src/features/workspace/workspace.css",
+              "src/features/map/map.css",
+              "src/features/outline/outline.css",
+              "src/features/blocks/blocks.css",
+              "src/practice.css",
+              "src/features/devices/devices.css",
+              "src/features/agent/agent.css",
+              "src/features/search/search.css",
+              "src/theme.css",
+              "src/styles.css",
+              "node_modules/katex/dist/katex.min.css",
+              "src/components/ui.css",
+              "packages/plot/src/plot.css",
+              "src/components/plot/plot.css"
+            ],
+            "allowedCommonJsDependencies": [
+              "react",
+              "react-dom",
+              "react-dom/client",
+              "react/jsx-runtime",
+              "use-sync-external-store",
+              "use-sync-external-store/shim",
+              "use-sync-external-store/shim/with-selector",
+              "scheduler",
+              "classcat",
+              "react-compiler-runtime",
+              "construct-style-sheets-polyfill"
+            ],
+            "deployUrl": "/"
+          },
+          "configurations": {
+            "production": {
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "4MB",
+                  "maximumError": "12MB"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "16kB",
+                  "maximumError": "64kB"
+                }
+              ],
+              "outputHashing": "all",
+              "optimization": {
+                "scripts": true,
+                "styles": {
+                  "minify": true,
+                  "inlineCritical": false
+                },
+                "fonts": true
+              }
+            },
+            "development": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true
+            },
+            "preview": {
+              "outputPath": {
+                "base": ".local/preview-dist",
+                "browser": ""
+              }
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "options": {
+            "host": "127.0.0.1",
+            "port": 5173,
+            "proxyConfig": "proxy.conf.json"
+          },
+          "configurations": {
+            "production": {
+              "buildTarget": "imprint:build:production"
+            },
+            "development": {
+              "buildTarget": "imprint:build:development"
+            }
+          },
+          "defaultConfiguration": "development"
+        }
+      }
+    },
+    "phone": {
+      "projectType": "application",
+      "root": "",
+      "sourceRoot": "src",
+      "prefix": "app",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "outputPath": {
+              "base": "dist/phone",
+              "browser": ""
+            },
+            "index": {
+              "input": "src/phone.html",
+              "output": "phone.html"
+            },
+            "browser": "src/main.phone.ts",
+            "tsConfig": "tsconfig.app.json",
+            "assets": [
+              {
+                "glob": "{favicon.svg,fonts/**/*}",
+                "input": "public"
+              }
+            ],
+            "styles": [
+              "src/fonts.css",
+              "src/theme.css",
+              "src/components/ui.css",
+              "src/phone/phone.css"
+            ],
+            "deployUrl": "/"
+          },
+          "configurations": {
+            "production": {
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "1MB",
+                  "maximumError": "4MB"
+                }
+              ],
+              "outputHashing": "all",
+              "optimization": {
+                "scripts": true,
+                "styles": {
+                  "minify": true,
+                  "inlineCritical": false
+                },
+                "fonts": true
+              }
+            },
+            "development": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true
+            },
+            "preview": {
+              "outputPath": {
+                "base": ".local/preview-dist/phone",
+                "browser": ""
+              }
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "options": {
+            "host": "127.0.0.1",
+            "port": 5174,
+            "proxyConfig": "proxy.conf.json"
+          },
+          "configurations": {
+            "production": {
+              "buildTarget": "phone:build:production"
+            },
+            "development": {
+              "buildTarget": "phone:build:development"
+            }
+          },
+          "defaultConfiguration": "development"
+        }
+      }
+    }
+  }
+}

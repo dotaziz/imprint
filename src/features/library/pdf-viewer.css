@@ -1,0 +1,71 @@
+/* Injected into pdf.js's viewer frame; the --imprint-* values are copied in from the app. */
+:root {
+  --main-color: var(--imprint-text);
+  --body-bg-color: var(--imprint-bg);
+  --toolbar-bg-color: var(--imprint-bg);
+  --toolbar-border-color: var(--imprint-border);
+  --toolbar-icon-bg-color: var(--imprint-text);
+  --toolbar-icon-hover-bg-color: var(--imprint-text);
+  --sidebar-toolbar-bg-color: var(--imprint-bg);
+  --sidebar-narrow-bg-color: var(--imprint-bg);
+  --separator-color: var(--imprint-border);
+  --button-hover-color: var(--imprint-subtle);
+  --toggled-btn-color: var(--imprint-text);
+  --toggled-btn-bg-color: var(--imprint-sidebar-active);
+  --toggled-hover-active-btn-color: var(--imprint-sidebar-active);
+  --dropdown-btn-bg-color: var(--imprint-surface);
+  --field-color: var(--imprint-text);
+  --field-bg-color: var(--imprint-surface);
+  --field-border-color: var(--imprint-control-border);
+  --doorhanger-bg-color: var(--imprint-surface);
+  --doorhanger-border-color: var(--imprint-border);
+  --doorhanger-hover-color: var(--imprint-text);
+  --doorhanger-hover-bg-color: var(--imprint-subtle);
+  --doorhanger-separator-color: var(--imprint-border);
+  --dialog-button-bg-color: var(--imprint-subtle);
+  --dialog-button-hover-bg-color: var(--imprint-sidebar-active);
+  --treeitem-color: var(--imprint-text);
+  --treeitem-hover-color: var(--imprint-text);
+  --treeitem-selected-color: var(--imprint-text);
+  --treeitem-bg-color: var(--imprint-subtle);
+  --treeitem-selected-bg-color: var(--imprint-sidebar-active);
+  --thumbnail-hover-color: var(--imprint-subtle);
+  --thumbnail-selected-color: var(--imprint-sidebar-active);
+  --progressBar-color: var(--imprint-accent);
+  --progressBar-bg-color: var(--imprint-subtle);
+  --focus-ring-color: var(--imprint-focus);
+}
+
+body, button, input, select, textarea { font-family: var(--imprint-font-ui); }
+
+#secondaryOpenFile, #viewBookmark, #viewBookmarkSeparator, #imageAltTextSettings, #imageAltTextSettingsSeparator { display: none !important; }
+
+.textLayer ::selection { background: color-mix(in srgb, var(--imprint-accent) 30%, transparent); }
+
+/* Imprint's reader toolbar drives page, zoom, contents and find; only pdf.js's find bar stays, floating over the pages. */
+.toolbar { position: absolute; inset: 0 0 auto; height: 0; }
+#toolbarContainer { height: 0; border: 0; box-shadow: none; background: none; }
+#toolbarViewer > :not(#toolbarViewerLeft), #toolbarViewerLeft > :not(.toolbarButtonWithContainer), #loadingBar, #sidebarContainer { display: none !important; }
+#viewFindButton { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
+#viewerContainer, #outerContainer.sidebarOpen #viewerContainer:not(.pdfPresentationMode) { inset: 0 !important; }
+
+#findbar {
+  --toolbar-bg-color: var(--imprint-surface);
+  position: fixed; top: var(--imprint-space-2); right: var(--imprint-space-6); left: auto; min-width: 0; max-width: calc(100vw - 2 * var(--imprint-space-4));
+  padding: var(--imprint-space-1); border: 1px solid var(--imprint-border); border-radius: var(--imprint-radius-control); box-shadow: var(--imprint-elevation-2);
+}
+#findbar::before, #findbar::after { display: none; }
+#findbar #findInput { border-radius: var(--imprint-radius-small); }
+#findbar .toolbarButton { border-radius: var(--imprint-radius-small); }
+
+.imprint-study #toolbarContainer, .imprint-study #editorUndoBar { display: none !important; }
+
+.imprint-thread-mark {
+  position: absolute; right: 4px; z-index: var(--imprint-z-sticky); display: grid; place-items: center; width: 22px; height: 22px; padding: 0;
+  border: 1px solid var(--imprint-border); border-radius: var(--imprint-radius-full); background: var(--imprint-surface); color: var(--imprint-accent);
+  box-shadow: var(--imprint-elevation-1); cursor: pointer; transform: translateY(-3px); transition: opacity var(--imprint-duration-fast);
+}
+.imprint-thread-mark:hover { background: var(--imprint-subtle); }
+.imprint-thread-mark:focus-visible { outline: 2px solid var(--imprint-focus); outline-offset: 2px; }
+.imprint-study .imprint-thread-mark { opacity: 0.35; box-shadow: none; }
+.imprint-study .imprint-thread-mark:hover, .imprint-study .imprint-thread-mark:focus-visible { opacity: 1; }

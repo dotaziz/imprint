@@ -1,0 +1,33 @@
+[project]
+name = "imprint-retrieval"
+version = "0.1.0"
+description = "Imprint retrieval: local Qwen embeddings and reranking over a search store the tutor agents can query read-only"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.168.0",
+    "langchain-text-splitters>=1.2.0",
+    "sentence-transformers>=6.3.0",
+    "sqlite-vec>=0.1.9",
+    "torch>=2.15.0",
+    "uvicorn>=0.56.0",
+]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "pyarrow>=26.0.1",
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

@@ -1,0 +1,18 @@
+.devices-phone .settings-row-label { display: inline-flex; align-items: center; gap: var(--imprint-space-2); flex: 1; }
+
+.devices-pairing { display: grid; justify-items: start; gap: var(--imprint-space-3); }
+.devices-code {
+  width: 200px;
+  height: 200px;
+  padding: var(--imprint-space-2);
+  border-radius: var(--imprint-radius-control);
+  background: var(--imprint-code-paper);
+  fill: var(--imprint-code-ink);
+}
+.devices-url { font-family: var(--imprint-font-mono); overflow-wrap: anywhere; }
+
+.devices-path { min-width: 0; overflow-wrap: anywhere; font-family: var(--imprint-font-mono); font-size: var(--imprint-text-sm); }
+.devices-folder-input { flex: 1; min-width: 0; }
+.settings-row.devices-folder-form { flex-wrap: nowrap; }
+.settings-row.devices-folder-form > .devices-folder-input { flex: 1 1 auto; }
+.devices-folder-row .settings-row-label { display: grid; gap: var(--imprint-space-1); }

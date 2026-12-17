@@ -1,0 +1,34 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "isolatedModules": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "importHelpers": true,
+    "outDir": "./out-tsc/app",
+    "types": [],
+    "paths": {
+      "@/*": ["./src/*"],
+      "imprint-plot": ["./packages/plot/src/index.ts"],
+      "imprint-plot/*": ["./packages/plot/src/*"],
+      "imprint-plugin": ["./packages/plugin-sdk/src/index.ts"],
+      "imprint-plugin/*": ["./packages/plugin-sdk/src/*"]
+    }
+  },
+  "angularCompilerOptions": {
+    "strictInjectionParameters": true,
+    "strictInputAccessModifiers": true,
+    "strictTemplates": true,
+    "typeCheckHostBindings": true
+  },
+  "files": ["src/main.ts", "src/main.phone.ts"],
+  "include": ["src/**/*.d.ts"]
+}

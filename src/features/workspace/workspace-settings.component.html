@@ -1,0 +1,35 @@
+<app-ui-sheet [(open)]="open" panelClass="workspace-settings">
+  <ng-template appUiSheetContent>
+    <h2 appUiSheetTitle>Workspace settings</h2>
+    <div class="settings-groups">
+      <section class="settings-group" aria-labelledby="workspace-check-ins">
+        <h3 id="workspace-check-ins">Check-ins</h3>
+        <div class="settings-row">
+          <span class="settings-row-label" id="workspace-times">Usual times</span>
+          <app-ui-segmented-control aria-labelledby="workspace-times" [options]="timesOptions()" [value]="own().times ? 'own' : SAME_AS_GENERAL"
+            (valueChange)="setTimesMode($event)" />
+        </div>
+        @if (own().times; as times) { <app-usual-times [value]="times" (valueChange)="setTimes($event)" labelledBy="workspace-times" /> }
+        <div class="settings-row">
+          <span class="settings-row-label" id="workspace-send">Send</span>
+          <app-ui-segmented-control aria-labelledby="workspace-send" [options]="sendOptions" [value]="own().send ?? 'times'"
+            (valueChange)="change({ send: $event === 'inApp' ? 'inApp' : null })" />
+        </div>
+      </section>
+      <section class="settings-group" aria-labelledby="workspace-spacing">
+        <h3 id="workspace-spacing">Spacing</h3>
+        <div appScheduleChoice id="workspace-schedule" general [value]="own().scheduler" (valueChange)="change({ scheduler: $event ?? null })"></div>
+        <div appLongestGap id="workspace-gap" general [value]="own().longestGap" (valueChange)="change({ longestGap: $event ?? null })"></div>
+      </section>
+      <section class="settings-group" aria-labelledby="workspace-learning-title">
+        <h3 id="workspace-learning-title">Learning</h3>
+        <div appLearningModeChoice id="workspace-learning" [label]="false" general [value]="own().learningMode" [effective]="effective()"
+          (valueChange)="change({ learningMode: $event ?? null })"></div>
+      </section>
+      @if (error()) { <div appUiAlert variant="destructive">{{ error() }}</div> }
+      <div class="workspace-settings-danger">
+        <button appUiButton variant="ghost" class="workspace-settings-delete" (click)="delete.emit()"><svg lucideTrash2 [size]="16" />Delete workspace…</button>
+      </div>
+    </div>
+  </ng-template>
+</app-ui-sheet>

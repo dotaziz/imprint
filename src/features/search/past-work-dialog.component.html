@@ -1,0 +1,43 @@
+<app-ui-dialog [open]="!!hit()" (openChange)="openChange($event)" panelClass="past-work">
+  <ng-template appUiDialogContent>
+    @if (hit(); as hit) {
+      <h2 appUiDialogTitle class="review-verdict-question"><app-markdown [source]="hit.prompt" [workspaceLinks]="false" /></h2>
+      @if (error()) {
+        <div appUiAlert variant="destructive">{{ error() }}</div>
+      } @else if (view(); as view) {
+        <figure class="review-sheet" aria-label="Your page">
+          @for (id of view.snapshotIds; track id; let index = $index) {
+            <app-marked-photo [src]="photoSource(id)" [pins]="pinsOn(errors(), index)" [label]="'Open photo ' + (index + 1) + ' of your page'"
+              [open]="openPhoto(viewer, id)" />
+          }
+          @if (view.recordingIds?.length) { <app-spoken-answers [recordings]="view.recordingIds!" [players]="players" /> }
+          @if (view.answerText) { <p class="review-sheet-text">{{ view.answerText }}</p> }
+          @if (view.confidence === 'dont_know') { <p class="review-sheet-empty">Didn't know</p> }
+        </figure>
+        <article class="review-verdict" [attr.data-status]="grade() ?? 'unreadable'">
+          <h2>{{ heading() }}</h2>
+          @if (errors().length) {
+            <ol class="error-lines" aria-label="What to fix">@for (mark of errors(); track $index) { <li [appInlineMarkdown]="mark.line"></li> }</ol>
+          } @else if (view.missing?.length) {
+            <ol class="review-missing">@for (point of view.missing; track point) { <li [appInlineMarkdown]="point"></li> }</ol>
+          }
+          @if (view.oneFix) { <p class="review-fix" [appInlineMarkdown]="view.oneFix"></p> }
+          @if (view.reference) { <div class="review-reference"><app-markdown [source]="view.reference" [workspaceLinks]="false" /></div> }
+          @if (view.sourceQuote) { <blockquote class="review-quote">{{ view.sourceQuote }}</blockquote> }
+          @if (citation(); as citation) {
+            <p class="review-citation">
+              @if (courseId() && citation.documentId) {
+                <a [appLink]="documentPath(courseId()!, citation)" variant="ghost" size="sm" (click)="openChange(false)">{{ citation.label }}<svg lucideArrowUpRight [size]="13" /></a>
+              } @else {
+                {{ citation.label }}
+              }
+            </p>
+          }
+        </article>
+      } @else {
+        <app-ui-imprint-loader [size]="36" label="Opening" />
+      }
+    }
+    <app-photo-viewer #viewer />
+  </ng-template>
+</app-ui-dialog>

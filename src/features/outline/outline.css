@@ -1,0 +1,21 @@
+.outline-maps { display: grid; gap: var(--imprint-space-5); }
+.outline-map { --outline-ink: var(--tint-ink, var(--imprint-muted)); padding: var(--imprint-space-3); overflow-x: auto; }
+.outline-svg { display: block; width: 100%; min-width: 720px; }
+
+.outline-map .markmap {
+  --markmap-font: var(--imprint-weight-regular) var(--imprint-text-sm) / 1.4 var(--imprint-font-ui);
+  --markmap-text-color: var(--imprint-text);
+  --markmap-circle-open-bg: var(--imprint-surface);
+  --markmap-a-color: var(--imprint-text);
+  --markmap-a-hover-color: var(--outline-ink);
+}
+.outline-map .markmap-foreign a { color: var(--imprint-text); text-decoration: none; border-radius: var(--imprint-radius-control); }
+.outline-map .markmap-foreign a:hover { color: var(--outline-ink); text-decoration: underline; text-underline-offset: 3px; }
+.outline-map .markmap-foreign a:focus-visible { outline: var(--imprint-focus-outline); outline-offset: var(--imprint-focus-offset); }
+.outline-map .markmap-foreign [data-kind="area"], .outline-map .markmap-foreign [data-kind="workspace"] { color: var(--outline-ink); font-weight: var(--imprint-weight-medium); }
+.outline-map .markmap-foreign [data-kind="area"] { font-family: var(--imprint-font-reading); font-size: var(--imprint-text-lg); font-weight: var(--imprint-weight-regular); }
+.outline-blank { display: inline-block; width: 4em; height: 1em; }
+
+@media (max-width: 640px) {
+  .outline-map { padding: var(--imprint-space-2); }
+}

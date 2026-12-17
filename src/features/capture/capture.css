@@ -1,0 +1,51 @@
+.marked-photo { display: block; width: 100%; margin: 0; padding: 0; border-radius: var(--imprint-radius-control); background: var(--imprint-subtle); }
+.marked-photo-frame { position: relative; display: block; width: fit-content; max-width: 100%; margin: 0 auto; }
+.marked-photo-frame img { display: block; max-width: 100%; max-height: 520px; border-radius: var(--imprint-radius-control); }
+.marked-pin {
+  position: absolute; transform: translate(-50%, -50%);
+  display: grid; place-items: center; width: 26px; height: 26px;
+  border: 2px solid var(--imprint-surface); border-radius: var(--imprint-radius-full);
+  background: var(--imprint-danger); color: var(--imprint-on-accent);
+  font-size: var(--imprint-text-xs); font-weight: var(--imprint-weight-strong); font-variant-numeric: tabular-nums;
+  box-shadow: var(--imprint-elevation-1);
+}
+
+.spoken-answers { display: grid; gap: var(--imprint-space-3); }
+.spoken-answer { margin: 0; display: grid; gap: var(--imprint-space-2); }
+.spoken-answer-bar { display: flex; align-items: center; gap: var(--imprint-space-2); }
+.spoken-answer audio { flex: 1; min-width: 0; height: 36px; }
+.spoken-answer-bar > .spoken-transcript { flex: 1; }
+.spoken-transcript { font-family: var(--imprint-font-reading); font-size: var(--imprint-text-reading); line-height: var(--imprint-leading-reading); color: var(--imprint-text); }
+
+.capture-listening { display: inline-flex; align-items: center; gap: var(--imprint-space-2); color: var(--imprint-danger); font-size: var(--imprint-text-sm); font-weight: var(--imprint-weight-medium); }
+.capture-listening::before { content: ""; width: 8px; height: 8px; border-radius: var(--imprint-radius-full); background: var(--imprint-danger); }
+.capture-hint { margin: 0; display: flex; align-items: start; gap: var(--imprint-space-2); color: var(--imprint-muted); font-size: var(--imprint-text-md); }
+.capture-hint .ui-button { margin-left: auto; }
+
+.error-lines { margin: 0; padding-left: var(--imprint-space-6); display: grid; gap: var(--imprint-space-2); }
+.error-lines li::marker { font-weight: var(--imprint-weight-strong); color: var(--imprint-danger); }
+.error-lines .ui-button { margin-left: var(--imprint-space-2); font-variant-numeric: tabular-nums; }
+
+.sketch { width: 100%; max-width: 1320px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: var(--imprint-space-8); align-items: start; }
+.sketch-result { padding: var(--imprint-space-8); display: grid; gap: var(--imprint-space-4); align-content: start; background: var(--imprint-surface); border: 1px solid var(--imprint-border); border-radius: var(--imprint-radius-surface); }
+.sketch-result h2 { margin: 0; font-family: var(--imprint-font-ui); font-size: var(--imprint-text-2xl); font-weight: var(--imprint-weight-strong); line-height: var(--imprint-leading-tight); }
+.sketch-result p { margin: 0; }
+.sketch-actions { display: flex; gap: var(--imprint-space-2); justify-content: end; }
+
+@media (max-width: 900px) {
+  .sketch { grid-template-columns: 1fr; gap: var(--imprint-space-4); }
+  .sketch-result { padding: var(--imprint-space-6); }
+}
+
+.capture-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--imprint-space-2); }
+.capture-tools { flex-wrap: wrap; padding-inline: 0; }
+.capture-actions-end { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: var(--imprint-space-2); }
+
+/* The same capture in a message box (ComposerCapture.tsx) */
+.composer-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--imprint-space-1); min-width: 0; margin-right: auto; }
+.composer-camera { margin: var(--imprint-space-1) var(--imprint-space-1) var(--imprint-space-2); }
+.composer-camera .photo-capture-view { height: min(320px, 40dvh); margin-top: 0; }
+.passage-chat .composer-camera .photo-capture-view { height: 180px; }
+.composer-spoken { display: grid; gap: var(--imprint-space-2); margin: var(--imprint-space-1) var(--imprint-space-2) var(--imprint-space-2); }
+.message-spoken { display: grid; gap: var(--imprint-space-2); margin-top: var(--imprint-space-2); }
+.message-spoken .spoken-transcript { margin: 0; }

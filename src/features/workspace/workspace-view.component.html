@@ -1,0 +1,46 @@
+<ng-template #center let-toggle let-wide="wide">
+  <section class="page desk-page workspace-page" [attr.data-tint]="tint()" [attr.data-view]="wide ? view() : 'overview'"
+    [appFileDrop]="picker">
+    <header appPageHeader>
+      <nav appUiBreadcrumb slot="lead" [items]="breadcrumb()"></nav>
+      <span slot="title" class="place-title">
+        <app-inline-text [value]="workspace().title" label="Rename workspace" required [maxLength]="160" [save]="saveTitle" (error)="editError.set($event)" />
+        @if (workspace().dueCount > 0) { <a [appLink]="practicePath(area().id)" class="place-due">{{ workspace().dueCount }} due</a> }
+      </span>
+      @if (hasContent() || workspace().goal) {
+        <app-inline-text slot="sub" [value]="workspace().goal ?? ''" label="Edit goal" empty="Add a goal" multiline [maxLength]="2000" className="place-goal"
+          [save]="saveGoal" (error)="editError.set($event)" />
+      }
+      <button slot="actions" appUiButton variant="outline" (click)="picker.pick()"><svg lucidePlus [size]="16" />Add</button>
+      <button slot="actions" appUiButton variant="ghost" size="icon" aria-label="Workspace settings" appUiTooltip="Workspace settings" (click)="settingsOpen.set(true)"><svg lucideSettings2 [size]="18" /></button>
+      @if (wide) { <ng-container ngProjectAs="[slot=actions]" [ngTemplateOutlet]="toggle" /> }
+    </header>
+    @if (editError()) { <div appUiAlert variant="destructive" class="place-error" dismissible (dismiss)="editError.set('')">{{ editError() }}</div> }
+    @if (!wide) { <div class="workspace-switch"><ng-container [ngTemplateOutlet]="toggle" /></div> }
+    @if (hasContent() && wide) {
+      <div class="workspace-tabs">
+        <app-ui-tabs [value]="view()" (valueChange)="show($event)">
+          <app-ui-tabs-list ariaLabel="Workspace view"><button appUiTab value="overview">Overview</button><button appUiTab value="canvas">Canvas</button></app-ui-tabs-list>
+        </app-ui-tabs>
+        <a [appLink]="mapOutlinePath(workspace().id)" variant="ghost" size="sm"><svg lucideWaypoints [size]="16" />Outline</a>
+      </div>
+    }
+    @if (view() === 'canvas' && wide) {
+      <app-canvas-board [workspaceId]="workspace().id" />
+    } @else {
+      <div class="workspace-overview">
+        <app-resources [workspaceId]="workspace().id" [picker]="picker" [due]="due()" (move)="moving.set($event)">
+          <app-start-card slot="empty" [hasGoal]="!!workspace().goal" [picker]="picker" [saveGoal]="saveGoal" />
+        </app-resources>
+        <app-plugin-notes [workspaceId]="workspace().id" />
+        <app-learnings [filter]="filter()" [documents]="allDocuments()" [placeOf]="placeOf" [areaOf]="areaOf" />
+      </div>
+    }
+    <app-place-picker [open]="!!moving()" (openChange)="movingChange($event)" [currentWorkspaceId]="moving()?.workspaceId" [pick]="pickPlace" />
+    <app-workspace-settings [(open)]="settingsOpen" [workspace]="workspace()" (delete)="openDelete()" />
+    <app-delete-workspace-dialog [(open)]="deleting" [title]="workspace().title" [confirm]="confirmDelete" />
+  </section>
+</ng-template>
+<app-desk [reading]="false" [center]="center" [waiting]="workspace().dueCount > 0">
+  <app-conversation-thread [workspaceId]="workspace().id" />
+</app-desk>

@@ -1,0 +1,49 @@
+appId: dev.imprint.desktop
+productName: Imprint
+extraMetadata:
+  homepage: https://github.com/dotaziz/imprint
+directories:
+  output: release
+asar: true
+# Every native module ships N-API prebuilds for each system, so nothing is recompiled for Electron.
+npmRebuild: false
+files:
+  - package.json
+  - desktop/**
+  - dist/**
+  - dist-server/**
+  - "!dist-server/**/*.map"
+  - "!node_modules/**"
+  - node_modules/pdf-parse/**
+  - node_modules/pdfjs-dist/**
+  - node_modules/@napi-rs/**
+  - node_modules/@huggingface/transformers/package.json
+  - node_modules/@huggingface/transformers/LICENSE
+  - node_modules/@huggingface/transformers/dist/transformers.node.mjs
+  - node_modules/onnxruntime-common/**
+  - node_modules/onnxruntime-node/{package.json,LICENSE,dist/**}
+  - node_modules/onnxruntime-node/bin/napi-v6/${platform}/${arch}/**
+  - node_modules/sharp/{package.json,LICENSE,dist/**}
+  - node_modules/@img/**
+  - node_modules/detect-libc/**
+  - node_modules/semver/**
+  - node_modules/sqlite-vec*/**
+asarUnpack:
+  - dist-server/**
+  - node_modules/**
+linux:
+  icon: build/icon.png
+  syncDesktopName: true
+  target: [AppImage, deb]
+  category: Education
+  maintainer: Imprint contributors
+mac:
+  target: dmg
+  # Ad-hoc signature until a Developer ID is configured: Apple Silicon will not start an unsigned app.
+  identity: '-'
+  category: public.app-category.education
+win:
+  target: nsis
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true

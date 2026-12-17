@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "target": "ES2022", "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext", "moduleResolution": "Bundler",
+    "strict": true, "esModuleInterop": true, "resolveJsonModule": true,
+    "skipLibCheck": true, "noEmit": true, "types": ["node"],
+    "paths": { "@/*": ["./src/*"], "imprint-plot": ["./packages/plot/src/index.ts"], "imprint-plot/*": ["./packages/plot/src/*"], "imprint-plugin": ["./packages/plugin-sdk/src/index.ts"], "imprint-plugin/*": ["./packages/plugin-sdk/src/*"] }
+  },
+  "include": ["server", "shared", "tests", "packages/plot/src", "packages/plot/test", "packages/plugin-sdk/src", "packages/plugin-sdk/test"]
+}

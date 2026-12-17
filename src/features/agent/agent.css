@@ -1,0 +1,5 @@
+.pretest-card { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--imprint-space-2) var(--imprint-space-3); padding: var(--imprint-space-2) var(--imprint-space-2) var(--imprint-space-2) var(--imprint-space-4); }
+.pretest-title { min-width: 0; overflow: hidden; font-family: var(--imprint-font-reading); font-size: var(--imprint-text-lg); font-weight: var(--imprint-weight-medium); text-overflow: ellipsis; white-space: nowrap; }
+.pretest-pages { color: var(--tint-ink, var(--imprint-muted)); font-size: var(--imprint-text-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pretest-actions { display: flex; align-items: center; gap: var(--imprint-space-1); margin-left: auto; }
+.pretest-error { flex-basis: 100%; }
