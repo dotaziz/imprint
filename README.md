@@ -5,18 +5,20 @@
   </picture>
 </p>
 
-<p align="center"><strong>Anki, run by agents. You learn by writing.</strong></p>
+<p align="center"><strong>A study desk where you do the remembering.</strong></p>
 
 <p align="center">
-  Read and practise. Answer on paper or out loud. Imprint remembers what you covered<br>
-  and brings each idea back just before you would forget it.
+  Read a section. Close the book. Write down what you remember, by hand.<br>
+  Imprint keeps track of what slipped away and brings it back until it sticks.
 </p>
 
 ---
 
-Imprint is a study desk that runs on your own computer. You bring the books, papers and notes; it turns what you read into questions, grades your handwritten or spoken answers against your own sources, and schedules each idea to come back at the right moment.
+Most AI study tools do the work for you. They summarise the chapter, answer your questions and hand you a quiz to skim. It feels productive, and by next week it's gone.
 
-Think of it as Anki where agents do the tedious part. You never write a card or grade yourself: agents read your pages, write the questions, mark your answers against your own material, and decide when each idea returns. Your part is the part that makes learning stick: recalling it and writing it down.
+Imprint works the other way round. It doesn't offer a digest to read instead of the book, and it never shows an answer before you've tried. You read, you close the book, and you write. The agents behind it only do what a patient tutor would: notice what you left out, ask about it again in a new way, check your working line by line, and decide which day it comes back.
+
+Think of it as Anki where you never make a card or grade yourself, and where every answer is written, not flipped. It runs on your own computer, with the Claude or ChatGPT plan you already have.
 
 ## Download
 
@@ -55,23 +57,27 @@ Every decision Imprint makes (when to ask, what to ask, how to give feedback) fo
 | **Feedback that teaches** | You try first; then Imprint grades against your own sources, quotes them, and marks the first wrong step on your page. |
 | **Knowing what you know** | You rate your confidence before seeing the answer, so overconfidence and lucky guesses show up. |
 
-### What the agents do
+### What the agents do, and don't
 
-- **Write the questions** from the pages you mark, quoting the source, including the book's own exercises after each chapter.
-- **Grade your answers**, handwritten, typed or spoken, against your material. When a book gives no solution, Imprint checks its own worked answer before grading with it.
-- **Run your schedule**: due questions arrive at your usual study times as desktop notifications, even when Imprint is closed.
-- **Keep going when your plan runs out**: your work is saved, and it continues on its own when your AI usage limit resets.
+They do the bookkeeping a tutor would:
+
+- **Find what you forgot.** Your free recall is compared with the section, and what's missing is asked first.
+- **Ask it again, differently.** Each idea comes back in a new form as it gets stronger, and a book's own exercises follow each chapter.
+- **Mark your page.** Handwritten or spoken answers are checked against your book, and the first wrong step is circled on your own working. When a book gives no solution, Imprint checks its own worked answer before marking with it.
+- **Keep the calendar.** Due questions arrive at your usual study times as desktop notifications, even when Imprint is closed. If your AI plan's limit runs out, your work waits and carries on by itself when it resets.
+
+They don't do your thinking. Every question waits for your attempt before any answer appears, and what Imprint keeps from a section is a short record of what you covered, not a stand-in for reading it.
 
 ## What makes it different
 
 | | |
 |---|---|
-| **"I got here"** | Press **M** when you finish a stretch of reading. Imprint turns that section into a learning, with key points quoted from the page, and asks what you remember. |
+| **"I got here"** | Press **M** when you finish a stretch of reading. The page closes and Imprint asks what you remember, before any question. |
 | **Answer on paper** | Write by hand and send a photo, hold the page to a live camera, use your phone over home Wi-Fi, or just talk. Typing is there as an accessibility setting, not the default. |
-| **Graded against your sources** | Feedback cites your own material and marks mistakes on your work. You try first; then Imprint corrects you. |
-| **Spaced review** | Due questions come back as cards in the conversation, as desktop notifications, or by email or WhatsApp if you opt in. Review shows every idea and when it returns. |
+| **Marked like a tutor** | The first wrong step is circled on your own page and explained, not the whole topic. Corrections quote your book, so you go back to the source. |
+| **It comes to you** | Due questions arrive as desktop notifications, or by email or WhatsApp if you opt in. Review shows every idea and the day it returns. |
 | **A real reader** | A full PDF viewer and an EPUB reader, with bookmarks, highlights and "Ask about this" threads that stay on the page. Annotations are saved as new revisions; your original file is never overwritten. |
-| **Search and Ask** | Keyword and meaning search across what you marked and your notes, with cited answers. |
+| **Find your place** | Search what you've marked and noted, and jump back to the page it came from. |
 | **Interactive graphs** | 2D and 3D plots inside replies and questions, from Imprint's own package, [imprint-plot](packages/plot). |
 | **Private by default** | Everything lives on your machine. Only work you choose to submit goes to the model provider you picked. |
 
