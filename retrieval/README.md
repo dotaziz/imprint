@@ -10,6 +10,8 @@ Imprint starts it itself (`server/retrieval-service.ts`) with fresh write and re
 | `IMPRINT_RETRIEVAL_EMBEDDER` | `bge-small` | or `qwen` |
 | `IMPRINT_RETRIEVAL_RERANKER` | off | `on` loads Qwen3-Reranker |
 
+The desktop app does not include this project, because it needs over 1 GB; there the in-process index does all searching. To use the service with it, set `IMPRINT_RETRIEVAL_PATH` to this folder.
+
 When the service is down, search falls back to the in-process index and `query_store` reports it unavailable.
 
 ```

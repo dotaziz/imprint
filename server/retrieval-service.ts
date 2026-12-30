@@ -1,6 +1,6 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { dirname, join, resolve } from 'node:path';
 import type { ChunkKind } from '../shared/search.js';
@@ -162,12 +162,18 @@ export class RetrievalProcess implements Retrieval {
   schema() { return this.call<unknown>('GET', '/schema', 'read'); }
 }
 
-/** IMPRINT_RETRIEVAL=off turns the service off; IMPRINT_RETRIEVAL_EMBEDDER picks bge-small (default) or qwen; IMPRINT_RETRIEVAL_RERANKER=on loads the reranker. */
+/** Nothing where the Python project is absent, as in the desktop app: it needs over 1 GB, and the in-process index serves search.
+ * IMPRINT_RETRIEVAL=off turns the service off; IMPRINT_RETRIEVAL_EMBEDDER picks bge-small (default) or qwen; IMPRINT_RETRIEVAL_RERANKER=on loads the reranker. */
 export function retrievalFromEnv(dataDir: string, log?: (line: string) => void): RetrievalProcess | undefined {
   if (process.env.IMPRINT_RETRIEVAL === 'off') return undefined;
   const embedder = process.env.IMPRINT_RETRIEVAL_EMBEDDER === 'qwen' ? 'qwen' : 'bge-small';
+  const projectPath = resolve(process.env.IMPRINT_RETRIEVAL_PATH || join(process.cwd(), 'retrieval'));
+  if (!existsSync(join(projectPath, 'pyproject.toml'))) {
+    if (process.env.IMPRINT_RETRIEVAL_PATH) log?.(`Retrieval service not started: no project at ${projectPath}.`);
+    return undefined;
+  }
   return new RetrievalProcess({
-    projectPath: resolve(process.env.IMPRINT_RETRIEVAL_PATH || join(process.cwd(), 'retrieval')),
+    projectPath,
     dbPath: resolve(dataDir, 'retrieval', `search-${embedder}.sqlite`),
     embedder, reranker: process.env.IMPRINT_RETRIEVAL_RERANKER === 'on', log,
   });
