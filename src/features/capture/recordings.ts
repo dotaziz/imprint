@@ -1,11 +1,16 @@
 import { computed, DestroyRef, inject, linkedSignal, signal, untracked } from '@angular/core';
-import type { Recording } from '../../../shared/answers';
+import type { LiveText, Recording } from '../../../shared/answers';
 import { appStorage } from '../../storage';
 import { requestJson, errorText } from '../../lib/api';
+import { liveWords, type LiveWords } from './live-words';
+import { micLevel } from './mic-level';
+import { VoiceModelStore } from './voice-model.store';
 import { toWav } from './wav';
 
 export const MAX_RECORDINGS = 4;
 const MAX_SECONDS = 10 * 60;
+const LEVELS_SHOWN = 24;
+const SILENT_LEVELS: readonly number[] = Array<number>(LEVELS_SHOWN).fill(0);
 
 function read(key: string): Recording[] {
   try {
@@ -31,16 +36,35 @@ export function injectRecordings(owner: () => string) {
   const error = linkedSignal({ source: key, computation: () => '' });
   const listening = signal(false);
   const busy = signal(false);
+  const live = signal<LiveText | null>(null);
+  const levels = signal(SILENT_LEVELS);
+  const seconds = signal(0);
+  /** Voice was pressed before its model is on this computer: VoiceSetup is shown. */
+  const setup = signal(false);
+  const model = inject(VoiceModelStore);
+  let words: LiveWords | null = null;
+  let stopLevel: (() => void) | null = null;
+  let starting = false;
+  let gone = false;
   let recorder: MediaRecorder | null = null;
   let limit = 0;
 
   inject(DestroyRef).onDestroy(() => {
+    gone = true;
     window.clearTimeout(limit);
+    endLive();
     const active = recorder;
     recorder = null;
     active?.stream.getTracks().forEach(track => track.stop());
     if (active?.state === 'recording') active.stop();
   });
+
+  function endLive() {
+    words?.stop();
+    words = null;
+    stopLevel?.();
+    stopLevel = null;
+  }
 
   function save(next: Recording[], target = untracked(key)) {
     appStorage.setItem(target, JSON.stringify(next));
@@ -48,13 +72,28 @@ export function injectRecordings(owner: () => string) {
   }
 
   async function start() {
-    if (untracked(listening) || untracked(busy) || untracked(recordings).length >= MAX_RECORDINGS) return;
+    if (starting || untracked(listening) || untracked(busy) || untracked(recordings).length >= MAX_RECORDINGS) return;
+    starting = true;
     error.set('');
+    try {
+      const state = await model.load();
+      if (gone) return;
+      if (!state) error.set(untracked(model.error));
+      else if (state !== 'ready') setup.set(true);
+      else { setup.set(false); await record(); }
+    } finally { starting = false; }
+  }
+
+  async function record() {
+    live.set(null);
+    levels.set(SILENT_LEVELS);
+    seconds.set(0);
     // The draft the recording belongs to, even if the owner changes while it is transcribed.
     const target = untracked(key);
     try {
       if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') throw new Error('This browser cannot record audio.');
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+      if (gone) { stream.getTracks().forEach(track => track.stop()); return; }
       const chunks: Blob[] = [];
       const media = new MediaRecorder(stream);
       media.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
@@ -63,12 +102,15 @@ export function injectRecordings(owner: () => string) {
         window.clearTimeout(limit);
         if (recorder !== media) return;
         recorder = null;
+        endLive();
         listening.set(false);
         void finish(new Blob(chunks, { type: media.mimeType }), target);
       };
       recorder = media;
       media.start();
       listening.set(true);
+      stopLevel = micLevel(stream, (level, elapsed) => { levels.update(current => [...current.slice(1), level]); seconds.set(elapsed); });
+      words = liveWords(stream, text => live.set(text));
       limit = window.setTimeout(() => stop(), MAX_SECONDS * 1000);
     } catch (failure) {
       error.set(failure instanceof DOMException && failure.name === 'NotAllowedError' ? 'Microphone permission was denied.' : errorText(failure));
@@ -83,12 +125,12 @@ export function injectRecordings(owner: () => string) {
       const recording = await upload(blob);
       save([...read(target), recording].slice(0, MAX_RECORDINGS), target);
     } catch (failure) { error.set(errorText(failure)); }
-    finally { busy.set(false); }
+    finally { busy.set(false); live.set(null); }
   }
 
   return {
-    recordings: recordings.asReadonly(), listening: listening.asReadonly(), busy: busy.asReadonly(), error: error.asReadonly(),
-    setError: (message: string) => error.set(message), start, stop,
+    recordings: recordings.asReadonly(), listening: listening.asReadonly(), busy: busy.asReadonly(), live: live.asReadonly(), levels: levels.asReadonly(), seconds: seconds.asReadonly(), setup: setup.asReadonly(), error: error.asReadonly(),
+    setError: (message: string) => error.set(message), start, stop, closeSetup: () => setup.set(false),
     remove: (index: number) => save(untracked(recordings).filter((_, i) => i !== index)),
     clear: () => save([]),
     transcript: computed(() => recordings().map(recording => recording.transcript).join('\n')),

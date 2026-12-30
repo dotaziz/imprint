@@ -4,7 +4,7 @@ import { MAX_RECORDING_BYTES, type Recording } from '../shared/answers.js';
 import { RouteError, statusOf, uuidPattern } from './library-routes.js';
 import type { Transcriber } from './voice-transcriber.js';
 import type { VoiceStore } from './voice-store.js';
-import { decodeAudio, readWav, VoiceError } from './voice-wav.js';
+import { decodeAudio, readPcm, readWav, VoiceError } from './voice-wav.js';
 
 export interface VoiceService {
   /** Transcribes and saves a 16 kHz mono WAV recording. */
@@ -39,12 +39,29 @@ export function createVoiceService(store: VoiceStore, transcriber: Transcriber, 
 }
 
 /** Mounted under /api/voice. */
-export function voiceRoutes(service: VoiceService, store: VoiceStore, transcriber: Transcriber) {
+export function voiceRoutes(service: VoiceService, store: VoiceStore, transcriber: Transcriber, language: () => Promise<string>) {
   const router = Router();
+  const live = async <T>(work: Promise<T>) => {
+    try { return await work; }
+    catch (error) { throw new RouteError(503, error instanceof Error ? error.message : 'Live words are not available right now.'); }
+  };
   router.use((_req, res, next) => { res.setHeader('Cache-Control', 'private, no-store'); next(); });
   router.param('id', (_req, _res, next, id: string) => next(uuidPattern.test(id) ? undefined : new RouteError(400, 'Invalid recording ID.')));
   router.get('/model', (_req, res) => res.json(transcriber.status()));
   router.post('/model', (_req, res) => { transcriber.download(); res.status(202).json(transcriber.status()); });
+  router.post('/live', async (_req, res) => {
+    // Live words are an extra: they never start the model download by themselves.
+    if (transcriber.status().state !== 'ready') throw new RouteError(409, 'The voice model is not downloaded yet.');
+    res.status(201).json({ id: await live(transcriber.startLive(await language())) });
+  });
+  router.post('/live/:id', express.raw({ type: 'application/octet-stream', limit: MAX_RECORDING_BYTES }), async (req, res) => {
+    if (!Buffer.isBuffer(req.body)) throw new RouteError(415, 'Send the audio as 16-bit samples.');
+    res.json(await live(transcriber.pushLive(req.params.id, readPcm(req.body))));
+  });
+  router.delete('/live/:id', async (req, res) => {
+    await live(transcriber.endLive(req.params.id));
+    res.json({});
+  });
   router.post('/recordings', express.raw({ type: 'audio/wav', limit: MAX_RECORDING_BYTES }), async (req, res) => {
     if (!Buffer.isBuffer(req.body)) throw new RouteError(415, 'Send the recording as WAV audio.');
     res.json(await service.record(req.body));

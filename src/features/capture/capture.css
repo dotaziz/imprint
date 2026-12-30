@@ -13,12 +13,27 @@
 .spoken-answers { display: grid; gap: var(--imprint-space-3); }
 .spoken-answer { margin: 0; display: grid; gap: var(--imprint-space-2); }
 .spoken-answer-bar { display: flex; align-items: center; gap: var(--imprint-space-2); }
-.spoken-answer audio { flex: 1; min-width: 0; height: 36px; }
+.audio-player { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--imprint-space-2); }
+.audio-player .ui-slider { flex: 1; min-width: 0; }
+.audio-player-time { flex: none; color: var(--imprint-muted); font-size: var(--imprint-text-xs); font-variant-numeric: tabular-nums; }
 .spoken-answer-bar > .spoken-transcript { flex: 1; }
 .spoken-transcript { font-family: var(--imprint-font-reading); font-size: var(--imprint-text-reading); line-height: var(--imprint-leading-reading); color: var(--imprint-text); }
 
 .capture-listening { display: inline-flex; align-items: center; gap: var(--imprint-space-2); color: var(--imprint-danger); font-size: var(--imprint-text-sm); font-weight: var(--imprint-weight-medium); }
 .capture-listening::before { content: ""; width: 8px; height: 8px; border-radius: var(--imprint-radius-full); background: var(--imprint-danger); }
+.live-words { display: grid; gap: var(--imprint-space-2); }
+.live-words .spoken-transcript { margin: 0; }
+.live-words-head { display: flex; align-items: center; gap: var(--imprint-space-3); }
+.live-words-levels { display: flex; align-items: center; gap: 2px; height: 20px; }
+.live-words-levels i { width: 3px; height: 100%; border-radius: var(--imprint-radius-full); background: var(--imprint-secondary); transition: transform var(--imprint-duration-instant) linear; }
+.live-words-time { color: var(--imprint-muted); font-size: var(--imprint-text-sm); font-variant-numeric: tabular-nums; }
+.voice-setup { display: grid; gap: var(--imprint-space-2); }
+.voice-setup-row { display: flex; align-items: center; gap: var(--imprint-space-3); }
+.voice-setup-row p { flex: 1; margin: 0; font-size: var(--imprint-text-sm); }
+.voice-setup-row .ui-progress { flex: 1; }
+.voice-setup-row > .ui-button { flex: none; }
+.live-words-pending { color: var(--imprint-muted); }
+
 .capture-hint { margin: 0; display: flex; align-items: start; gap: var(--imprint-space-2); color: var(--imprint-muted); font-size: var(--imprint-text-md); }
 .capture-hint .ui-button { margin-left: auto; }
 

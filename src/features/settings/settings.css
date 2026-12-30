@@ -103,3 +103,8 @@
 /* Usual times render as several card rows inside a display: contents host (Angular), so mirror the card's row rules for them. */
 .settings-card > .settings-usual-times > .settings-hours, .settings-card > .settings-usual-times > div:has(> .ui-button) { padding-block: var(--imprint-space-3); }
 .settings-card > .settings-usual-times > * + *, .settings-card > * + .settings-usual-times > :first-child { border-top: 1px solid var(--imprint-border); }
+
+.settings-voice-progress { width: 160px; }
+
+.report-field { display: grid; gap: var(--imprint-space-1); margin-top: var(--imprint-space-3); font-size: var(--imprint-text-sm); font-weight: var(--imprint-weight-medium); }
+.report-details { font-family: var(--imprint-font-mono); font-size: var(--imprint-text-xs); }

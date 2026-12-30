@@ -7,12 +7,14 @@ import { PhotoDraftComponent } from '../../components/photos/chat-photos.compone
 import { AutoCheckStore } from './auto-check.store';
 import type { ComposerCapture } from './composer-capture';
 import { injectStillCheck } from './live-paper';
+import { LiveWordsComponent } from './live-words.component';
 import { SpokenAnswersComponent } from './spoken-answers.component';
+import { VoiceSetupComponent } from './voice-setup.component';
 
 /** ComposerDraft (slot `capture:draft`): the live page and what is waiting to be sent: photos, recordings and what was said on the phone. */
 @Component({
   selector: 'app-composer-draft',
-  imports: [UiButtonComponent, UiImprintLoaderComponent, PhotoCaptureComponent, PhotoDraftComponent, SpokenAnswersComponent, LucideX],
+  imports: [UiButtonComponent, UiImprintLoaderComponent, PhotoCaptureComponent, PhotoDraftComponent, SpokenAnswersComponent, LiveWordsComponent, VoiceSetupComponent, LucideX],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
   template: `@if (capture().camera()) {
@@ -34,7 +36,8 @@ import { SpokenAnswersComponent } from './spoken-answers.component';
           }
         </figure>
       }
-      @if (capture().voice.listening()) { <span class="capture-listening" role="status">Listening</span> }
+      @if (capture().voice.listening() || capture().voice.live()) { <app-live-words [voice]="capture().voice" /> }
+      @if (capture().voice.setup()) { <app-voice-setup [voice]="capture().voice" /> }
       @if (capture().voice.busy()) { <span class="capture-listening" role="status"><app-ui-imprint-loader [size]="18" label="Transcribing" /></span> }
     </div>
   }`,
@@ -46,7 +49,7 @@ export class ComposerDraftComponent {
   private readonly autoCheck = inject(AutoCheckStore).value;
   protected readonly spoken = computed(() => {
     const { voice } = this.capture();
-    return !!voice.recordings().length || !!this.capture().heard().length || voice.listening() || voice.busy();
+    return !!voice.recordings().length || !!this.capture().heard().length || voice.listening() || voice.busy() || voice.setup();
   });
   protected readonly removeRecording = (index: number) => this.capture().voice.remove(index);
 

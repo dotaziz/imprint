@@ -1,7 +1,8 @@
-import { afterRenderEffect, ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, input, untracked, viewChildren } from '@angular/core';
+import { afterRenderEffect, ChangeDetectionStrategy, Component, DestroyRef, inject, input, untracked, viewChildren } from '@angular/core';
 import { LucideX } from '@lucide/angular';
 import type { Recording } from '../../../shared/answers';
 import { UiButtonComponent } from '../../components/ui/button.component';
+import { AudioPlayerComponent } from './audio-player.component';
 import type { Players } from './marks';
 import { recordingAudio } from './recordings';
 
@@ -11,14 +12,14 @@ import { recordingAudio } from './recordings';
  */
 @Component({
   selector: 'app-spoken-answers',
-  imports: [UiButtonComponent, LucideX],
+  imports: [AudioPlayerComponent, UiButtonComponent, LucideX],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
   template: `<div class="spoken-answers">
     @for (recording of recordings(); track idOf(recording); let index = $index) {
       <figure class="spoken-answer">
         <div class="spoken-answer-bar">
-          <audio #audio controls preload="metadata" [src]="audioOf(recording)" [attr.aria-label]="'Recording ' + (index + 1)"></audio>
+          <app-audio-player [src]="audioOf(recording)" [label]="'Recording ' + (index + 1)" [seconds]="secondsOf(recording)" />
           @if (remove(); as onRemove) {
             <button appUiButton variant="icon" [attr.aria-label]="'Remove recording ' + (index + 1)" (click)="onRemove(index)"><svg lucideX [size]="14" /></button>
           }
@@ -33,9 +34,10 @@ export class SpokenAnswersComponent {
   readonly players = input<Players>();
   readonly remove = input<(index: number) => void>();
 
-  private readonly audios = viewChildren<ElementRef<HTMLAudioElement>>('audio');
+  private readonly audios = viewChildren(AudioPlayerComponent);
   protected readonly idOf = (recording: Recording | string) => typeof recording === 'string' ? recording : recording.id;
   protected readonly audioOf = (recording: Recording | string) => recordingAudio(this.idOf(recording));
+  protected readonly secondsOf = (recording: Recording | string) => typeof recording === 'string' ? undefined : recording.durationMs / 1000;
   /** Wrapped so an empty transcript still renders its figcaption, as React did. */
   protected readonly transcriptOf = (recording: Recording | string) => typeof recording === 'string' ? null : { text: recording.transcript };
 
@@ -43,7 +45,7 @@ export class SpokenAnswersComponent {
     let registered = 0;
     // React registered each <audio> through a ref callback; this keeps the players' list in step with the rendered list.
     afterRenderEffect(() => {
-      const nodes = this.audios().map(audio => audio.nativeElement);
+      const nodes = this.audios().map(player => player.audio().nativeElement);
       const players = this.players();
       untracked(() => {
         if (!players) return;

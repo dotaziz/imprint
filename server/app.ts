@@ -391,7 +391,8 @@ export function createApp(options: AppOptions = {}) {
     practice: { bringBack: (conceptIds, timeZone) => practice instanceof PracticeService ? practice.bringBack(conceptIds, timeZone) : 0 } });
   app.locals.mindMaps = mindMaps;
   void Promise.resolve().then(() => mindMaps.recover()).catch(() => undefined);
-  const voice = options.transcriber && createVoiceService(voiceStore, options.transcriber, async () => (await store.read()).profile.language ?? 'en');
+  const spokenLanguage = async () => (await store.read()).profile.language ?? 'en';
+  const voice = options.transcriber && createVoiceService(voiceStore, options.transcriber, spokenLanguage);
   app.locals.voice = voice;
   app.locals.transcribe = voice ? (audio: { mimeType: string; data: Buffer }) => voice.fromAudio(audio) : undefined;
   const agent = practice instanceof PracticeService ? new AgentService(new AgentStore(store.db, store.learnerId), libraryStore, practice, practice.ai, { preferences: readPreferences,
@@ -487,7 +488,7 @@ export function createApp(options: AppOptions = {}) {
   app.use('/api/plugins', pluginsRoutes(plugins));
   app.use('/api/mindmaps', mindMapRoutes(mindMaps));
   app.use('/api/answers', answersRoutes({ library: libraryStore, ai: answersAI, preferences: readPreferences }));
-  if (voice && options.transcriber) app.use('/api/voice', voiceRoutes(voice, voiceStore, options.transcriber));
+  if (voice && options.transcriber) app.use('/api/voice', voiceRoutes(voice, voiceStore, options.transcriber, spokenLanguage));
   if (search) app.use('/api/search', searchRoutes(search, { ask: new AskService(search, () => learning.provider), withheld: (ids, timeZone) => {
     const reveal = learningReveal(libraryStore, libraryStore.readLearnings().filter(l => ids.includes(l.id)), localDay(new Date().toISOString(), timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone));
     return new Set(ids.filter(id => reveal.get(id) !== 'shown'));

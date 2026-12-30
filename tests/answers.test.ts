@@ -14,9 +14,10 @@ import { answersRoutes } from '../server/answers-watch.js';
 import { chaptersFrom, finishedChapter } from '../server/mindmap-chapters.js';
 import { MindMapService, MindMapStore } from '../server/mindmap-service.js';
 import type { LibraryStore } from '../server/library-contracts.js';
-import { cleanTranscript, silent } from '../server/voice-transcriber.js';
+import { joinWords, sentences, silent, splitAtPauses } from '../server/voice-engine.js';
+import type { Transcriber } from '../server/voice-transcriber.js';
 import { readWav } from '../server/voice-wav.js';
-import { createVoiceService } from '../server/voice-routes.js';
+import { createVoiceService, voiceRoutes } from '../server/voice-routes.js';
 import { VoiceStore } from '../server/voice-store.js';
 import { Stillness, problemOf, type Gray } from '../src/features/capture/frames.js';
 
@@ -32,7 +33,7 @@ function wav(samples: number[], rate = 16_000, channels = 1) {
   return Buffer.concat([header, data]);
 }
 
-test('recordings: only 16 kHz mono WAV is read; silence and Whisper filler never become words', () => {
+test('recordings: only 16 kHz mono WAV is read; silence never becomes words', () => {
   const tone = Array.from({ length: 16_000 }, (_, i) => Math.sin(i / 5) * .5);
   const read = readWav(wav(tone));
   assert.equal(read.durationMs, 1000);
@@ -42,8 +43,43 @@ test('recordings: only 16 kHz mono WAV is read; silence and Whisper filler never
   assert.throws(() => readWav(Buffer.from('not audio')), /16 kHz mono/);
   assert.equal(silent(new Float32Array(16_000)), true);
   assert.equal(silent(read.samples), false);
-  assert.deepEqual(cleanTranscript([{ start: 0, end: 2, text: ' [BLANK_AUDIO]' }, { start: 2, end: null, text: ' It blocks. ' }, { start: 5, end: 6, text: ' (music)' }, { start: 6, end: 7, text: ' music' }, { start: 7, end: 8, text: ' ♪ ♪' }], 4.5),
-    { text: 'It blocks.', segments: [{ start: 2, end: 4.5, text: 'It blocks.' }] });
+});
+
+test('recordings: cuts fall inside long pauses and keep every sample; words become one timed segment per sentence', () => {
+  const tone = (seconds: number) => Array.from({ length: seconds * 16_000 }, (_, i) => Math.sin(i / 5) * .5), quiet = (seconds: number) => Array<number>(seconds * 16_000).fill(0);
+  const samples = Float32Array.from([...tone(1), ...quiet(.3), ...tone(1), ...quiet(1), ...tone(1)]);
+  const pieces = splitAtPauses(samples);
+  assert.equal(pieces.length, 2);
+  assert.ok(pieces[1].start > 2.3 * 16_000 && pieces[1].start < 3.3 * 16_000);
+  assert.equal(pieces[0].samples.length + pieces[1].samples.length, samples.length);
+  const words = [{ text: 'Mr.', start: .1, end: .2 }, { text: 'Lock', start: .2, end: .4 }, { text: 'blocks.', start: .5, end: 1 }, { text: 'Wait', start: 2, end: 9 }, { text: '…', start: 9, end: 9, join: true }];
+  assert.equal(joinWords(words), 'Mr. Lock blocks. Wait…');
+  assert.deepEqual(sentences(words, 4.5), [{ start: .1, end: 1, text: 'Mr. Lock blocks.' }, { start: 2, end: 4.5, text: 'Wait…' }]);
+});
+
+test('live words: samples go to one session in order, and nothing starts before the model is downloaded', async () => {
+  let state = 'absent';
+  const calls: unknown[] = [], id = crypto.randomUUID();
+  const transcriber: Transcriber = { status: () => ({ model: 'm', state: state as 'ready' }), download: () => undefined, close: () => undefined, transcribe: async () => ({ text: '', segments: [] }),
+    startLive: async language => { calls.push(language); return id; },
+    pushLive: async (session, samples) => { if (session !== id) throw new Error('ended'); calls.push([...samples]); return { settled: 'It', pending: 'blocks' }; },
+    endLive: async session => { calls.push('end ' + session); } };
+  const app = express();
+  const store = new VoiceStore(new DatabaseSync(':memory:'), 'local');
+  app.use('/api/voice', voiceRoutes(createVoiceService(store, transcriber, async () => 'fr'), store, transcriber, async () => 'fr'));
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise(resolve => server.once('listening', resolve));
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/voice/live`;
+  const push = (session: string) => fetch(`${base}/${session}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: new Int16Array([16384, -32768]) });
+  try {
+    assert.equal((await fetch(base, { method: 'POST' })).status, 409);
+    state = 'ready';
+    assert.deepEqual(await (await fetch(base, { method: 'POST' })).json(), { id });
+    assert.deepEqual(await (await push(id)).json(), { settled: 'It', pending: 'blocks' });
+    assert.equal((await push(crypto.randomUUID())).status, 503);
+    assert.equal((await fetch(`${base}/${id}`, { method: 'DELETE' })).status, 200);
+    assert.deepEqual(calls, ['fr', [.5, -1], 'end ' + id]);
+  } finally { server.close(); }
 });
 
 test('recordings: one with no words is refused and never stored', async () => {
@@ -51,7 +87,7 @@ test('recordings: one with no words is refused and never stored', async () => {
   const store = new VoiceStore(db, 'local');
   let heard = '';
   const service = createVoiceService(store, { status: () => ({ state: 'ready' }) as never, download: () => undefined, close: () => undefined,
-    transcribe: async () => ({ text: heard, segments: [] }) }, async () => 'en');
+    transcribe: async () => ({ text: heard, segments: [] }) } as Partial<Transcriber> as Transcriber, async () => 'en');
   const tone = wav(Array.from({ length: 16_000 }, (_, i) => Math.sin(i / 5) * .5));
   await assert.rejects(service.record(tone), /Couldn't hear that/);
   assert.equal((db.prepare('SELECT COUNT(*) AS n FROM voice_recordings').get() as { n: number }).n, 0);

@@ -9,7 +9,9 @@ import { PhotoCaptureComponent } from '../../components/photos/photo-capture.com
 import { AutoCheckStore } from './auto-check.store';
 import type { Capture } from './capture';
 import { injectStillCheck } from './live-paper';
+import { LiveWordsComponent } from './live-words.component';
 import { SpokenAnswersComponent } from './spoken-answers.component';
+import { VoiceSetupComponent } from './voice-setup.component';
 
 /**
  * React's `Page` (features/review/Capture.tsx): the learner's page for one capture, or the live camera while it is on.
@@ -19,7 +21,7 @@ import { SpokenAnswersComponent } from './spoken-answers.component';
  */
 @Component({
   selector: 'app-capture-page',
-  imports: [UiAlertComponent, UiButtonComponent, UiCardDirective, UiTextareaDirective, UiImprintLoaderComponent, PhotoCaptureComponent, SpokenAnswersComponent, LucideX],
+  imports: [UiAlertComponent, UiButtonComponent, UiCardDirective, UiTextareaDirective, UiImprintLoaderComponent, PhotoCaptureComponent, SpokenAnswersComponent, LiveWordsComponent, VoiceSetupComponent, LucideX],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
   template: `@if (capture().camera() && !locked()) {
@@ -30,7 +32,7 @@ import { SpokenAnswersComponent } from './spoken-answers.component';
   } @else {
     <div appUiCard [class]="'review-page' + (blank() ? ' is-blank' : '') + (locked() ? ' is-locked' : '')">
       @if (blank() && !locked()) {
-        <p class="review-page-hint">{{ capture().canType() ? 'Write on paper and add a photo, answer by voice, or type.' : 'Write on paper, then add a photo of the page. Or answer by voice.' }}</p>
+        <p class="review-page-hint">{{ hint() }}</p>
       }
       @if (capture().photos.images().length) {
         <div class="review-page-photos">@for (image of capture().photos.images(); track $index) {
@@ -53,7 +55,8 @@ import { SpokenAnswersComponent } from './spoken-answers.component';
           }
         </figure>
       }
-      @if (capture().voice.listening()) { <span class="capture-listening" role="status">Listening</span> }
+      @if (capture().voice.listening() || capture().voice.live()) { <app-live-words [voice]="capture().voice" /> }
+      @if (capture().voice.setup()) { <app-voice-setup [voice]="capture().voice" /> }
       @if (capture().voice.busy()) { <span class="capture-listening" role="status"><app-ui-imprint-loader [size]="18" label="Transcribing" /></span> }
       @if (capture().typing()) {
         <textarea #text appUiTextarea class="review-page-text" [attr.aria-label]="label()" [attr.placeholder]="placeholder() ?? null" [value]="capture().text()"
@@ -69,15 +72,20 @@ export class CapturePageComponent {
   readonly locked = input(false, { transform: booleanAttribute });
   readonly label = input.required<string>();
   readonly placeholder = input<string>();
+  /** Off where the answer stays on paper, so the empty page does not offer it. */
+  readonly voice = input(true, { transform: booleanAttribute });
   readonly check = input<() => void>();
   readonly submitted = output<void>();
 
   private readonly autoCheck = inject(AutoCheckStore).value;
   private readonly text = viewChild<ElementRef<HTMLTextAreaElement>>('text');
 
+  protected readonly hint = computed(() => this.capture().canType()
+    ? this.voice() ? 'Write on paper and add a photo, answer by voice, or type.' : 'Write on paper and add a photo, or type.'
+    : 'Write on paper, then add a photo of the page.' + (this.voice() ? ' Or answer by voice.' : ''));
   protected readonly blank = computed(() => {
     const { photos, voice } = this.capture();
-    return !photos.images().length && !this.capture().typing() && !voice.recordings().length && !this.capture().heard().length && !voice.listening() && !voice.busy();
+    return !photos.images().length && !this.capture().typing() && !voice.recordings().length && !this.capture().heard().length && !voice.listening() && !voice.busy() && !voice.setup();
   });
   protected readonly removeRecording = (index: number) => this.capture().voice.remove(index);
 

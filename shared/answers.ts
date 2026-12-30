@@ -18,13 +18,19 @@ export interface Recording {
 }
 
 export type VoiceModelState = 'absent' | 'downloading' | 'ready' | 'failed';
-export interface VoiceModelStatus { model: string; state: VoiceModelState; error?: string }
+export interface VoiceModelStatus { model: string; state: VoiceModelState; error?: string; /** Bytes, while downloading. */ progress?: { received: number; total: number } }
+
+/** What has been heard so far while recording. pending may still be rewritten; the saved transcript is made afresh from the whole recording. */
+export interface LiveText { settled: string; pending: string }
 
 export const MAX_RECORDING_BYTES = 24_000_000;
 
 /** API contract
  * GET  /api/voice/model                      → VoiceModelStatus
  * POST /api/voice/model                      → VoiceModelStatus  (202; downloads the transcription model into local data)
+ * POST   /api/voice/live                    → { id }  (409 until the model is downloaded)
+ * POST   /api/voice/live/:id  (body: application/octet-stream, the next 16 kHz mono 16-bit samples) → LiveText
+ * DELETE /api/voice/live/:id                → {}
  * POST /api/voice/recordings  (body: audio/wav, 16 kHz mono 16-bit PCM, ≤ MAX_RECORDING_BYTES) → Recording  (transcribed locally; empty transcript when nothing was heard)
  * GET  /api/voice/recordings/:id             → Recording
  * GET  /api/voice/recordings/:id/audio       → audio/wav

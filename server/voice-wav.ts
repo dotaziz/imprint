@@ -27,6 +27,13 @@ export function decodeAudio(data: Buffer): Promise<Float32Array> {
 
 export class VoiceError extends Error { constructor(public status: number, message: string) { super(message); } }
 
+/** 16-bit little-endian PCM as samples in [-1, 1]. */
+export function readPcm(bytes: Buffer): Float32Array {
+  const samples = new Float32Array(bytes.length >> 1);
+  for (let i = 0; i < samples.length; i++) samples[i] = bytes.readInt16LE(i * 2) / 32768;
+  return samples;
+}
+
 /** Reads a 16 kHz mono 16-bit PCM WAV into samples in [-1, 1]. */
 export function readWav(bytes: Buffer): { samples: Float32Array; durationMs: number } {
   const invalid = () => new VoiceError(400, 'The recording must be 16 kHz mono WAV audio.');
@@ -39,10 +46,8 @@ export function readWav(bytes: Buffer): { samples: Float32Array; durationMs: num
     } else if (id === 'data') {
       if (!format?.pcm || format.channels !== 1 || format.rate !== VOICE_SAMPLE_RATE || format.bits !== 16) throw invalid();
       const end = Math.min(bytes.length, body + size);
-      const count = Math.floor((end - body) / 2);
-      const samples = new Float32Array(count);
-      for (let i = 0; i < count; i++) samples[i] = bytes.readInt16LE(body + i * 2) / 32768;
-      return { samples, durationMs: Math.round(count / VOICE_SAMPLE_RATE * 1000) };
+      const samples = readPcm(bytes.subarray(body, end));
+      return { samples, durationMs: Math.round(samples.length / VOICE_SAMPLE_RATE * 1000) };
     }
     offset = body + size + (size % 2);
   }
