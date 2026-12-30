@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { LucideX } from '@lucide/angular';
 import { UiButtonComponent } from '../../components/ui/button.component';
-import { UiImprintLoaderComponent } from '../../components/ui/imprint-mark.component';
 import { PhotoCaptureComponent } from '../../components/photos/photo-capture.component';
 import { PhotoDraftComponent } from '../../components/photos/chat-photos.component';
 import { AutoCheckStore } from './auto-check.store';
@@ -14,7 +13,7 @@ import { VoiceSetupComponent } from './voice-setup.component';
 /** ComposerDraft (slot `capture:draft`): the live page and what is waiting to be sent: photos, recordings and what was said on the phone. */
 @Component({
   selector: 'app-composer-draft',
-  imports: [UiButtonComponent, UiImprintLoaderComponent, PhotoCaptureComponent, PhotoDraftComponent, SpokenAnswersComponent, LiveWordsComponent, VoiceSetupComponent, LucideX],
+  imports: [UiButtonComponent, PhotoCaptureComponent, PhotoDraftComponent, SpokenAnswersComponent, LiveWordsComponent, VoiceSetupComponent, LucideX],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
   template: `@if (capture().camera()) {
@@ -36,9 +35,8 @@ import { VoiceSetupComponent } from './voice-setup.component';
           }
         </figure>
       }
-      @if (capture().voice.listening() || capture().voice.live()) { <app-live-words [voice]="capture().voice" /> }
+      @if (capture().voice.listening() || capture().voice.busy()) { <app-live-words [voice]="capture().voice" /> }
       @if (capture().voice.setup()) { <app-voice-setup [voice]="capture().voice" /> }
-      @if (capture().voice.busy()) { <span class="capture-listening" role="status"><app-ui-imprint-loader [size]="18" label="Transcribing" /></span> }
     </div>
   }`,
 })

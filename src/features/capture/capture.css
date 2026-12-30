@@ -32,6 +32,13 @@
 .voice-setup-row p { flex: 1; margin: 0; font-size: var(--imprint-text-sm); }
 .voice-setup-row .ui-progress { flex: 1; }
 .voice-setup-row > .ui-button { flex: none; }
+.live-words-writing { color: var(--imprint-muted); font-size: var(--imprint-text-sm); }
+.live-words-dots { display: inline-flex; gap: 3px; margin-left: var(--imprint-space-1); vertical-align: middle; }
+.live-words-dots i { width: 4px; height: 4px; border-radius: var(--imprint-radius-full); background: var(--imprint-secondary); animation: live-words-dot calc(var(--imprint-duration-slow) * 5) ease-in-out infinite; }
+.live-words-dots i:nth-child(2) { animation-delay: .15s; }
+.live-words-dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes live-words-dot { 0%, 60%, 100% { opacity: .25; } 30% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .live-words-dots i { animation: none; } }
 .live-words-pending { color: var(--imprint-muted); }
 
 .capture-hint { margin: 0; display: flex; align-items: start; gap: var(--imprint-space-2); color: var(--imprint-muted); font-size: var(--imprint-text-md); }

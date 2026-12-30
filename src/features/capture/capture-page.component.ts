@@ -4,7 +4,6 @@ import { UiAlertComponent } from '../../components/ui/alert.component';
 import { UiButtonComponent } from '../../components/ui/button.component';
 import { UiCardDirective } from '../../components/ui/card.directive';
 import { UiTextareaDirective } from '../../components/ui/input.directive';
-import { UiImprintLoaderComponent } from '../../components/ui/imprint-mark.component';
 import { PhotoCaptureComponent } from '../../components/photos/photo-capture.component';
 import { AutoCheckStore } from './auto-check.store';
 import type { Capture } from './capture';
@@ -21,7 +20,7 @@ import { VoiceSetupComponent } from './voice-setup.component';
  */
 @Component({
   selector: 'app-capture-page',
-  imports: [UiAlertComponent, UiButtonComponent, UiCardDirective, UiTextareaDirective, UiImprintLoaderComponent, PhotoCaptureComponent, SpokenAnswersComponent, LiveWordsComponent, VoiceSetupComponent, LucideX],
+  imports: [UiAlertComponent, UiButtonComponent, UiCardDirective, UiTextareaDirective, PhotoCaptureComponent, SpokenAnswersComponent, LiveWordsComponent, VoiceSetupComponent, LucideX],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
   template: `@if (capture().camera() && !locked()) {
@@ -55,9 +54,8 @@ import { VoiceSetupComponent } from './voice-setup.component';
           }
         </figure>
       }
-      @if (capture().voice.listening() || capture().voice.live()) { <app-live-words [voice]="capture().voice" /> }
+      @if (capture().voice.listening() || capture().voice.busy()) { <app-live-words [voice]="capture().voice" /> }
       @if (capture().voice.setup()) { <app-voice-setup [voice]="capture().voice" /> }
-      @if (capture().voice.busy()) { <span class="capture-listening" role="status"><app-ui-imprint-loader [size]="18" label="Transcribing" /></span> }
       @if (capture().typing()) {
         <textarea #text appUiTextarea class="review-page-text" [attr.aria-label]="label()" [attr.placeholder]="placeholder() ?? null" [value]="capture().text()"
           [readOnly]="locked()" [rows]="capture().photos.images().length ? 4 : 10" (input)="capture().setText(text.value)" (keydown)="keydown($event)"></textarea>

@@ -10,6 +10,9 @@ import { toWav } from './wav';
 export const MAX_RECORDINGS = 4;
 const MAX_SECONDS = 10 * 60;
 const LEVELS_SHOWN = 24;
+/** The saved transcript does not wait longer than this for the last live words. */
+const LAST_WORDS_MS = 8000;
+const BEHIND_SECONDS = 1.2;
 const SILENT_LEVELS: readonly number[] = Array<number>(LEVELS_SHOWN).fill(0);
 
 function read(key: string): Recording[] {
@@ -39,6 +42,8 @@ export function injectRecordings(owner: () => string) {
   const live = signal<LiveText | null>(null);
   const levels = signal(SILENT_LEVELS);
   const seconds = signal(0);
+  /** The words shown are noticeably behind the learner's voice. */
+  const behind = signal(false);
   /** Voice was pressed before its model is on this computer: VoiceSetup is shown. */
   const setup = signal(false);
   const model = inject(VoiceModelStore);
@@ -88,6 +93,7 @@ export function injectRecordings(owner: () => string) {
     live.set(null);
     levels.set(SILENT_LEVELS);
     seconds.set(0);
+    behind.set(false);
     // The draft the recording belongs to, even if the owner changes while it is transcribed.
     const target = untracked(key);
     try {
@@ -102,7 +108,8 @@ export function injectRecordings(owner: () => string) {
         window.clearTimeout(limit);
         if (recorder !== media) return;
         recorder = null;
-        endLive();
+        stopLevel?.();
+        stopLevel = null;
         listening.set(false);
         void finish(new Blob(chunks, { type: media.mimeType }), target);
       };
@@ -110,7 +117,7 @@ export function injectRecordings(owner: () => string) {
       media.start();
       listening.set(true);
       stopLevel = micLevel(stream, (level, elapsed) => { levels.update(current => [...current.slice(1), level]); seconds.set(elapsed); });
-      words = liveWords(stream, text => live.set(text));
+      words = liveWords(stream, text => live.set(text), late => behind.set(late > BEHIND_SECONDS));
       limit = window.setTimeout(() => stop(), MAX_SECONDS * 1000);
     } catch (failure) {
       error.set(failure instanceof DOMException && failure.name === 'NotAllowedError' ? 'Microphone permission was denied.' : errorText(failure));
@@ -122,6 +129,10 @@ export function injectRecordings(owner: () => string) {
   async function finish(blob: Blob, target: string) {
     busy.set(true);
     try {
+      // First, so what was said is all on screen while the saved transcript is made.
+      await Promise.race([words?.finish(), new Promise(resolve => window.setTimeout(resolve, LAST_WORDS_MS))]);
+      endLive();
+      if (gone) return;
       const recording = await upload(blob);
       save([...read(target), recording].slice(0, MAX_RECORDINGS), target);
     } catch (failure) { error.set(errorText(failure)); }
@@ -129,7 +140,7 @@ export function injectRecordings(owner: () => string) {
   }
 
   return {
-    recordings: recordings.asReadonly(), listening: listening.asReadonly(), busy: busy.asReadonly(), live: live.asReadonly(), levels: levels.asReadonly(), seconds: seconds.asReadonly(), setup: setup.asReadonly(), error: error.asReadonly(),
+    recordings: recordings.asReadonly(), listening: listening.asReadonly(), busy: busy.asReadonly(), behind: behind.asReadonly(), live: live.asReadonly(), levels: levels.asReadonly(), seconds: seconds.asReadonly(), setup: setup.asReadonly(), error: error.asReadonly(),
     setError: (message: string) => error.set(message), start, stop, closeSetup: () => setup.set(false),
     remove: (index: number) => save(untracked(recordings).filter((_, i) => i !== index)),
     clear: () => save([]),
