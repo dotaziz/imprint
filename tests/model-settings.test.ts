@@ -116,3 +116,22 @@ test('settings routes save validated choices, update health and reject unsupport
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test('a retired model gives way to the newest of its family, and the saved choice is kept', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'imprint-retired-')), store = new StateStore(join(dir, 'state.sqlite'));
+  const claude = (id: string, efforts: ModelOption['efforts'] = ['low', 'high']): ModelOption => ({ provider: 'claude', id, name: id, efforts, defaultEffort: 'low' });
+  let offered = [claude('claude-haiku-5-5'), claude('claude-opus-5-6'), claude('claude-opus-5-10', ['low']), claude('claude-opus-4-1-20250805')];
+  try {
+    const settings = new ModelSettingsService(store, defaultModelSelection, async provider => offered.filter(model => model.provider === provider));
+    assert.equal(settings.selection().model, defaultModelSelection.model);
+    await settings.refresh();
+    assert.deepEqual(settings.selection(), { provider: 'claude', model: 'claude-opus-5-10', reasoningEffort: 'low' });
+    assert.equal((await settings.view()).selection.model, 'claude-opus-5-10');
+    assert.equal(store.readModelSelection(), undefined);
+    await settings.save({ provider: 'claude', model: 'claude-haiku-5-5', reasoningEffort: 'high' });
+    assert.equal(settings.selection().model, 'claude-haiku-5-5');
+    offered = [claude('claude-opus-5-6')];
+    await settings.refresh();
+    assert.equal(settings.selection().model, 'claude-haiku-5-5');
+  } finally { store.close(); await rm(dir, { recursive: true, force: true }); }
+});

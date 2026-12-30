@@ -1,6 +1,6 @@
 import { join, resolve } from 'node:path';
 import type { StateStore } from './state.js';
-import { defaultModelSelection, defaultProviderModels, modelProviderNames, modelProviders, type ModelOption, type ModelProvider, type ModelSelection, type ModelSettingsView } from '../shared/model-settings.js';
+import { defaultModelSelection, defaultProviderModels, newestOfFamily, modelProviderNames, modelProviders, type ModelOption, type ModelProvider, type ModelSelection, type ModelSettingsView } from '../shared/model-settings.js';
 import { modelSelectionSchema } from './model-settings-schema.js';
 import { createCodexLearningProvider } from './codex-learning-provider.js';
 import { createClaudeLearningProvider } from './claude-learning-provider.js';
@@ -45,14 +45,30 @@ export function switchingProvider(selection: () => ModelSelection,
   };
 }
 
+const key = (selection: Required<ModelSelection>) => `${selection.provider}/${selection.model}/${selection.reasoningEffort}`;
 type Catalog = (provider: ModelProvider) => Promise<ModelOption[]>;
 export class ModelSettingsService {
   constructor(private store: StateStore, private defaults: Required<ModelSelection>, private catalog: Catalog) {}
   /** A selection saved before providers were selectable named a Codex model, so it gives way to the configured default. */
   selection = (): Required<ModelSelection> => {
+    const chosen = this.chosen();
+    return this.successor?.of === key(chosen) ? { ...this.successor.selection } : chosen;
+  };
+  private successor?: { of: string; selection: Required<ModelSelection> };
+  private chosen(): Required<ModelSelection> {
     const saved = this.store.readModelSelection();
     return saved?.provider ? { ...this.defaults, ...saved, provider: saved.provider } : { ...this.defaults };
-  };
+  }
+  /** When the provider no longer offers the chosen model, its newest relative stands in. The learner's own choice stays saved. */
+  private succeed(models: ModelOption[]) {
+    const chosen = this.chosen(), offered = models.filter(model => model.provider === chosen.provider);
+    if (!offered.length) return;
+    const next = offered.some(model => model.id === chosen.model) ? undefined : newestOfFamily(chosen.model, offered);
+    this.successor = next && { of: key(chosen), selection: { provider: chosen.provider, model: next.id,
+      reasoningEffort: next.efforts.includes(chosen.reasoningEffort) ? chosen.reasoningEffort : next.defaultEffort } };
+  }
+  /** Checks the chosen model is still offered. */
+  async refresh() { this.succeed(await this.catalog(this.chosen().provider)); }
   async view(): Promise<ModelSettingsView> {
     const loaded = await Promise.all(modelProviders.map(async id => {
       try { return { status: { id, name: modelProviderNames[id] }, models: await this.catalog(id) }; }
@@ -61,6 +77,7 @@ export class ModelSettingsService {
         return { status: { id, name: modelProviderNames[id], error: message }, models: [] };
       }
     }));
+    this.succeed(loaded.flatMap(entry => entry.models));
     return { selection: this.selection(), models: loaded.flatMap(entry => entry.models), providers: loaded.map(entry => entry.status) };
   }
   async save(raw: unknown): Promise<ModelSettingsView> {

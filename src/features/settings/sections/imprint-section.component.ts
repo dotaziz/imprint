@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import type { ModelProvider, ModelSelection, ModelSettingsView, ReasoningEffort } from '../../../../shared/model-settings';
+import { modelFamily, newestOfFamily } from '../../../../shared/model-settings';
 import type { Profile } from '../../../../shared/types';
 import { UiAlertComponent } from '../../../components/ui/alert.component';
 import { UiBadgeComponent } from '../../../components/ui/badge.component';
@@ -13,7 +14,7 @@ import { SettingsGroupComponent } from '../settings-group.component';
 import { SettingsPageService } from '../settings-page.service';
 import { SettingsStore } from '../settings.store';
 
-const recommendedModels = new Set(['gpt-6-astra', 'claude-opus-5-5']);
+const recommendedFamilies = new Set(['gpt-astra', 'claude-opus']);
 
 const effortLabels: Record<ReasoningEffort, string> = {
   none: 'None', minimal: 'Minimal', low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Extra high', max: 'Maximum', ultra: 'Ultra',
@@ -58,7 +59,7 @@ export class ImprintSectionComponent {
     if (!draft) return [];
     return [
       ...(!this.selectedModel() && draft.model ? [{ value: draft.model, label: `${draft.model} (unavailable)`, disabled: true }] : []),
-      ...this.providerModels().map(model => ({ value: model.id, label: model.name, badge: recommendedModels.has(model.id) ? 'Recommended' : undefined })),
+      ...this.providerModels().map(model => ({ value: model.id, label: model.name, badge: recommendedFamilies.has(modelFamily(model.id)) && newestOfFamily(model.id, this.providerModels())?.id === model.id ? 'Recommended' : undefined })),
     ];
   });
   protected readonly effortOptions = computed<SelectOption[]>(() => {
@@ -68,7 +69,7 @@ export class ImprintSectionComponent {
       ...(!selected?.efforts.includes(draft.reasoningEffort) ? [{ value: draft.reasoningEffort, label: `${effortLabels[draft.reasoningEffort]} (unavailable)`, disabled: true }] : []),
       ...(selected?.efforts ?? []).map(effort => ({
         value: effort, label: effortLabels[effort],
-        badge: draft.model === 'gpt-6-astra' && (effort === 'medium' || effort === 'high') ? 'Recommended' : undefined,
+        badge: modelFamily(draft.model) === 'gpt-astra' && (effort === 'medium' || effort === 'high') ? 'Recommended' : undefined,
       })),
     ];
   });

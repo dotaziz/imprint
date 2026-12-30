@@ -17,6 +17,7 @@ const app = createApp({ runtimeFactory: store => createModelRuntime(store, dbPat
 const server = app.listen(port, '127.0.0.1', () => {
   process.stdout.write(`Imprint API listening on http://127.0.0.1:${port}\n`);
   process.send?.({ type: 'ready', port });
+  app.locals.modelRuntime.settings.refresh().catch((error: unknown) => console.warn('Could not check the chosen model:', error instanceof Error ? error.message : error));
   app.locals.agent?.start();
   app.locals.awayService.start();
 });
