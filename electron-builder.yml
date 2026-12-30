@@ -7,6 +7,8 @@ directories:
 asar: true
 # Every native module ships N-API prebuilds for each system, so nothing is recompiled for Electron.
 npmRebuild: false
+# Linux only: a separate Node for the server, because sharp crashes inside Electron there.
+afterPack: scripts/bundle-linux-node.mjs
 files:
   - package.json
   - desktop/**
@@ -29,6 +31,7 @@ files:
   - node_modules/semver/**
   - node_modules/sqlite-vec*/**
 asarUnpack:
+  - dist/**
   - dist-server/**
   - node_modules/**
 linux:

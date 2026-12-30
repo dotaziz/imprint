@@ -5,6 +5,8 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createTray, followLoginItem, watchAiPause, watchCheckIns } from './agent.mjs';
 import { followReminders } from './reminders.mjs';
+import { serverRuntime } from './server-runtime.mjs';
+import { placeWindow, readWindowState, rememberWindow } from './window-state.mjs';
 import { anyUsable, assistantEnv, checkAssistants, findAssistants } from './assistants.mjs';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -15,8 +17,7 @@ const serverEntry = join(root, 'dist-server', 'index.mjs').replace(/app\.asar(?=
 const dataDir = app.isPackaged ? app.getPath('userData') : join(root, '.local');
 const windowStatePath = join(dataDir, 'window.json');
 const logPath = join(dataDir, `desktop-server-${port}.log`);
-// Electron's bundled Node runs the server, so no separate Node install is needed.
-const nodeEnv = { ...process.env, ELECTRON_RUN_AS_NODE: '1' };
+const runtime = serverRuntime({ packaged: app.isPackaged, resourcesPath: process.resourcesPath });
 let server;
 let window;
 let tray;
@@ -49,21 +50,22 @@ function ensureBuild() {
   if (existsSync(serverEntry)) return;
   if (app.isPackaged) throw new Error('This copy of Imprint is missing its server. Reinstall Imprint.');
   try {
-    execFileSync(process.execPath, [join(root, 'scripts', 'build-server.mjs')], { cwd: root, env: nodeEnv, stdio: 'inherit' });
+    execFileSync(runtime.command, [join(root, 'scripts', 'build-server.mjs')], { cwd: root, env: runtime.env, stdio: 'inherit' });
   } catch {
     throw new Error('Could not build the Imprint server. Run pnpm build:server to see why.');
   }
 }
 
 function serverEnv() {
-  const env = { ...nodeEnv, ...assistantEnv(assistants), PORT: String(port) };
+  const env = { ...runtime.env, ...assistantEnv(assistants), PORT: String(port) };
   if (!app.isPackaged) return env;
   return {
     ...env,
     IMPRINT_DB_PATH: join(dataDir, 'imprint.sqlite'),
     IMPRINT_LEGACY_PATH: join(dataDir, 'state.json'),
     IMPRINT_WORKSPACE_PATH: join(dataDir, 'workspace'),
-    IMPRINT_DIST_PATH: join(root, 'dist'),
+    // Unpacked, because plain Node cannot read inside app.asar.
+    IMPRINT_DIST_PATH: join(dirname(dirname(serverEntry)), 'dist'),
   };
 }
 
@@ -71,7 +73,7 @@ function startServer() {
   ensureBuild();
   mkdirSync(dataDir, { recursive: true });
   const log = openSync(logPath, 'a');
-  server = spawn(process.execPath, [serverEntry], {
+  server = spawn(runtime.command, [serverEntry], {
     cwd: app.isPackaged ? dataDir : root,
     env: serverEnv(),
     stdio: ['ignore', log, log, 'ipc'],
