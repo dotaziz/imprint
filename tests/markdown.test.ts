@@ -221,3 +221,18 @@ test('inline Markdown renders math and emphasis on one line, without blocks or r
   assert.match(html, /<strong>/);
   assert.doesNotMatch(html, /<p>|<img/);
 });
+
+test('inline maths keeps the punctuation after it on the same line', () => {
+  const joiner = '\u2060';
+  assert.equal(normalizeMathDelimiters('multiplying $x$. What role'), `multiplying $x$${joiner}. What role`);
+  assert.equal(normalizeMathDelimiters(String.raw`as \(dx\), then`), `as $dx$${joiner}, then`);
+  assert.equal(normalizeMathDelimiters('$x$ and $y$'), '$x$ and $y$');
+  const once = normalizeMathDelimiters('$x$.');
+  assert.equal(normalizeMathDelimiters(once), once);
+  const html = render('In $dx$, $d$ is not a number multiplying $x$. What role does it play?');
+  assert.equal(mathCount(html), 3);
+  assert.equal((html.match(/<span class="math-nowrap"><span class="katex">/g) ?? []).length, 2);
+  assert.ok(html.includes('</span>.</span> What role'));
+  assert.ok(!html.includes(joiner));
+  assert.ok(inlineMarkdown('so $x$, then', h => h).includes('<span class="math-nowrap"><span class="katex">'));
+});

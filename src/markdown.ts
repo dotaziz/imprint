@@ -31,6 +31,15 @@ function closingRun(source: string, from: number, marker: string, length: number
   return -1;
 }
 
+/** Punctuation that belongs to the maths before it. */
+const TRAILING_PUNCTUATION = /^[.,;:!?)\]]/;
+/**
+ * Marks inline maths followed by punctuation with a word joiner (U+2060) at render time. KaTeX ends in an
+ * inline-block, which browsers may wrap after even with the joiner, so keepMathPunctuation then wraps the maths and
+ * its punctuation in a no-wrap span and drops the marker.
+ */
+const glue = (source: string, end: number) => (TRAILING_PUNCTUATION.test(source.slice(end, end + 1)) ? '\u2060' : '');
+
 function displayMath(source: string, position: number, math: string) {
   const line = source.slice(source.lastIndexOf('\n', position - 1) + 1, position);
   // Continue the current list/quote rather than ending it when inserting a block.
@@ -88,7 +97,7 @@ export function normalizeMathDelimiters(source: string): string {
       }
       // Unmatched punctuation is ordinary Markdown, not a protected span.
       if (closing !== -1) end = closing;
-      result += source.slice(position, end);
+      result += source.slice(position, end) + (marker === '$' && closing !== -1 ? glue(source, end) : '');
       position = end;
       continue;
     }
@@ -102,7 +111,7 @@ export function normalizeMathDelimiters(source: string): string {
         if (end !== -1) {
           const math = source.slice(position + 2, end);
           // Display delimiters need their own Markdown block, even in prose.
-          result += delimiter === '(' ? `$${math}$` : displayMath(source, position, math);
+          result += delimiter === '(' ? `$${math}$${glue(source, end + 2)}` : displayMath(source, position, math);
           position = end + 2;
           continue;
         }
@@ -155,6 +164,20 @@ const finishTables = (html: string) => html
   .replace(/<\/table>/g, '</table></div>');
 const renderers = { links: createMarked(true), text: createMarked(false) };
 
+const KATEX_OPEN = '<span class="katex">';
+/** Keeps "$x$." together: no line starts with the full stop. Works backwards so earlier indices stay valid. */
+export function keepMathPunctuation(html: string): string {
+  for (let at = html.lastIndexOf('\u2060'); at !== -1; at = html.lastIndexOf('\u2060', at - 1)) {
+    const start = html.lastIndexOf(KATEX_OPEN, at);
+    const punctuation = html[at + 1] ?? '';
+    if (start === -1 || !html.endsWith('</span>', at) || !TRAILING_PUNCTUATION.test(punctuation)) continue;
+    html = `${html.slice(0, start)}<span class="math-nowrap">${html.slice(start, at)}${punctuation}</span>${html.slice(at + 2)}`;
+    if (at === 0) break;
+  }
+  return html;
+}
+const finishHtml = (html: string) => keepMathPunctuation(finishTables(html));
+
 /** A top-level piece of a message: rendered HTML, or a fenced block that becomes a component. */
 export type MarkdownSegment =
   | { kind: 'html'; html: string }
@@ -179,7 +202,7 @@ export function markdownSegments(source: string, options: { workspaceLinks: bool
   const flush = () => {
     if (!group.length) return;
     const list = Object.assign(group, { links: tokens.links }) as TokensList;
-    segments.push({ kind: 'html', html: sanitize(finishTables(marked.parser(list))) });
+    segments.push({ kind: 'html', html: sanitize(finishHtml(marked.parser(list))) });
     group = [];
   };
   for (const token of tokens) {
@@ -190,7 +213,7 @@ export function markdownSegments(source: string, options: { workspaceLinks: bool
     } else if (token.type === 'code' && language && options.ownsLanguage(language)) {
       flush();
       const list = Object.assign([token], { links: tokens.links }) as TokensList;
-      segments.push({ kind: 'plugin', type: language, source: (token as Tokens.Code).text, fallback: sanitize(finishTables(marked.parser(list))) });
+      segments.push({ kind: 'plugin', type: language, source: (token as Tokens.Code).text, fallback: sanitize(finishHtml(marked.parser(list))) });
     } else group.push(token);
   }
   flush();
@@ -199,5 +222,5 @@ export function markdownSegments(source: string, options: { workspaceLinks: bool
 
 /** One line of inline Markdown with math, for short feedback that sits inside a list item or a sentence: no blocks, raw HTML escaped. */
 export function inlineMarkdown(source: string, sanitize: (html: string) => string = sanitizeHtml): string {
-  return sanitize(renderers.text.parseInline(normalizeMathDelimiters(source)) as string);
+  return sanitize(keepMathPunctuation(renderers.text.parseInline(normalizeMathDelimiters(source)) as string));
 }
