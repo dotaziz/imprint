@@ -31,3 +31,9 @@
   .pick-up-resource { grid-template-columns: minmax(0, 1fr); gap: var(--imprint-space-1); }
   .pick-up-row { padding: var(--imprint-space-3); }
 }
+
+/* Under the empty home composer while there is nothing to read yet. */
+.first-steps { display: grid; justify-items: center; gap: var(--imprint-space-3); margin-top: var(--imprint-space-6); padding: var(--imprint-space-4); border: 1px dashed var(--imprint-border); border-radius: var(--imprint-radius-surface); }
+.first-steps[data-dragging] { background: var(--imprint-accent-soft); }
+.first-steps p { margin: 0; color: var(--imprint-muted); font-size: var(--imprint-text-sm); text-align: center; }
+.first-steps-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--imprint-space-2); }

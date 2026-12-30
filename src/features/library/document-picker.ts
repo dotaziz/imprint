@@ -31,7 +31,7 @@ export class DocumentPicker implements DocumentPickerLike {
   readonly add = (files: FileList | null) => {
     this._error.set('');
     for (const file of files ?? []) {
-      try { this.library.addDocument(this.workspaceId(), file); } catch (failure) { this._error.set(errorText(failure)); }
+      try { void this.library.addDocument(this.workspaceId(), file); } catch (failure) { this._error.set(errorText(failure)); }
     }
   };
   readonly setError = (message: string) => this._error.set(message);

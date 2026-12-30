@@ -131,6 +131,7 @@
         }
         @if (!data.provider.configured) { <p class="provider-note">The tutor is not configured.</p> }
       </app-chat-composer>
+      @if (empty() && !workspaceId()) { <app-feature-slot name="home:first-steps" /> }
       @if (empty() && !onboarding() && after(); as afterTemplate) { <ng-container [ngTemplateOutlet]="afterTemplate" /> }
     </div>
   }

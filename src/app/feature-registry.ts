@@ -50,6 +50,7 @@ import { injectWaitingNotifications, waitingKeys } from '../features/notificatio
  *   view:settings        memoryRevision: string, discuss: (text: string) => void, actionError: string             (Settings)
  *   home:waiting         –  (Waiting: organise, prompts, sketches, offers, time asks; refreshes offers itself)
  *   home:pick-up         recents: LibraryWorkspace rows                                                              (PickUp)
+ *   home:first-steps     –  (FirstSteps, while the library is empty)
  *   workspace:top        workspaceId: string  (TimeAskCard in <section class="waiting" aria-label="Waiting"> + Pretests)
  *   conversation:organize  ids: string[]  (OrganizeCard / OrganizeReceipt for the proposals not pinned)
  *   conversation:prompts   ids: string[]  (PromptCard / PromptReceipt)
@@ -64,7 +65,7 @@ import { injectWaitingNotifications, waitingKeys } from '../features/notificatio
  */
 export type FeatureSlot =
   | 'view:home-bar' | 'view:library' | 'view:review' | 'view:workspace' | 'view:area' | 'view:unsorted' | 'view:map' | 'view:plugin' | 'view:settings'
-  | 'home:waiting' | 'home:pick-up' | 'workspace:top'
+  | 'home:waiting' | 'home:pick-up' | 'home:first-steps' | 'workspace:top'
   | 'conversation:organize' | 'conversation:prompts'
   | 'capture:draft' | 'capture:tools' | 'capture:spoken-with'
   | 'markdown:plugin'
@@ -87,6 +88,7 @@ export const featureViews: Partial<Record<FeatureSlot, () => Promise<Type<unknow
   'view:review': () => import('../features/review/review-view.component').then(m => m.ReviewViewComponent),
   'view:home-bar': () => import('../features/home/home-bar.component').then(m => m.HomeBarComponent),
   'home:pick-up': () => import('../features/home/pick-up.component').then(m => m.PickUpComponent),
+  'home:first-steps': () => import('../features/home/first-steps.component').then(m => m.FirstStepsComponent),
   'view:workspace': () => import('../features/workspace/workspace-view.component').then(m => m.WorkspaceViewComponent),
   'view:area': () => import('../features/workspace/area-view.component').then(m => m.AreaViewComponent),
   'view:unsorted': () => import('../features/workspace/unsorted-view.component').then(m => m.UnsortedViewComponent),

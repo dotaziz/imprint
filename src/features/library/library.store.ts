@@ -134,7 +134,8 @@ export class LibraryStore {
     void this.refresh();
   }
 
-  private async send(upload: PendingUpload) {
+  /** Saves the file; rejects with the reason, which the upload's row shows too. */
+  private async send(upload: PendingUpload): Promise<LibraryDocument> {
     this._uploads.update(current => ({ ...current, [upload.id]: { ...upload, error: undefined } }));
     const query = new URLSearchParams({ id: upload.id, title: upload.title, filename: upload.file.name });
     try {
@@ -146,21 +147,27 @@ export class LibraryStore {
       if (!response.ok) throw new Error(typeof body?.error === 'string' && body.error ? body.error : `Upload failed (${response.status}).`);
       this.putDocument(body as LibraryDocument);
       this._uploads.update(current => without(current, upload.id));
+      return body as LibraryDocument;
     } catch (error) {
       const message = error instanceof Error && error.message !== 'Failed to fetch' ? error.message : 'Upload failed. Check the connection.';
       this._uploads.update(current => current[upload.id] ? { ...current, [upload.id]: { ...upload, error: message } } : current);
+      throw new Error(message);
     }
   }
 
-  addDocument(workspaceId: string | undefined, file: File) {
+  /** Throws at once for a file Imprint cannot read. Callers that show the upload's row need not wait for the result. */
+  addDocument(workspaceId: string | undefined, file: File): Promise<LibraryDocument> {
     const format = documentFormat(file);
     if (!format) throw new Error('Choose a PDF, EPUB, Markdown or text file.');
-    void this.send({ id: crypto.randomUUID(), ...(workspaceId ? { workspaceId } : {}), file, format, title: file.name.replace(/\.[^.]+$/, '') || file.name });
+    const saved = this.send({ id: crypto.randomUUID(), ...(workspaceId ? { workspaceId } : {}), file, format, title: file.name.replace(/\.[^.]+$/, '') || file.name });
+    // The row shows a failure; without this a caller that does not wait would raise it as unhandled.
+    saved.catch(() => undefined);
+    return saved;
   }
 
   async retryDocument(id: string) {
     const upload = this._uploads()[id];
-    if (upload) return this.send(upload);
+    if (upload) { await this.send(upload).catch(() => undefined); return; }
     this.putDocument(await requestJson<LibraryDocument>(`${base}/documents/${encodeURIComponent(id)}/retry`, { method: 'POST' }));
   }
 
