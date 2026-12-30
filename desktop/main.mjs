@@ -1,4 +1,4 @@
-import { app, BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, session, shell } from 'electron';
+import { app, BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, screen, session, shell } from 'electron';
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, openSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -13,6 +13,7 @@ const port = Number(process.env.PORT || (app.isPackaged ? 3917 : 3001));
 const origin = `http://127.0.0.1:${port}`;
 const serverEntry = join(root, 'dist-server', 'index.mjs').replace(/app\.asar(?=[\\/])/, 'app.asar.unpacked');
 const dataDir = app.isPackaged ? app.getPath('userData') : join(root, '.local');
+const windowStatePath = join(dataDir, 'window.json');
 const logPath = join(dataDir, `desktop-server-${port}.log`);
 // Electron's bundled Node runs the server, so no separate Node install is needed.
 const nodeEnv = { ...process.env, ELECTRON_RUN_AS_NODE: '1' };
@@ -20,11 +21,15 @@ let server;
 let window;
 let tray;
 let quitting = false;
+let serverReady = false;
+let restarts = [];
 let splash;
 let splashShownAt = 0;
 let assistants = [];
 const startHidden = process.argv.includes('--hidden');
 const SPLASH_MIN_MS = 1200;
+const MAX_RESTARTS = 3;
+const RESTART_WINDOW_MS = 5 * 60_000;
 const desktopDir = join(root, 'desktop');
 const GUIDES = {
   claude: 'https://docs.claude.com/en/docs/claude-code/setup',
@@ -70,6 +75,13 @@ function startServer() {
     cwd: app.isPackaged ? dataDir : root,
     env: serverEnv(),
     stdio: ['ignore', log, log, 'ipc'],
+  });
+  // The page says it lost the server and reconnects by itself once this one answers.
+  server.once('exit', () => {
+    if (!serverReady || quitting) return;
+    restarts = [...restarts.filter(at => Date.now() - at < RESTART_WINDOW_MS), Date.now()];
+    if (restarts.length > MAX_RESTARTS) return console.warn(`Imprint server keeps stopping. See ${logPath}.`);
+    setTimeout(() => { if (!quitting) startServer(); }, 1000);
   });
 }
 
@@ -153,9 +165,9 @@ function setupAssistants() {
 }
 
 function createWindow(show = true) {
+  const { bounds, maximized } = placeWindow(readWindowState(windowStatePath), screen.getAllDisplays().map(display => display.workArea));
   window = new BrowserWindow({
-    width: 1400,
-    height: 900,
+    ...bounds,
     title: 'Imprint',
     show: false,
     // Linux docks read the window's own icon; macOS and Windows take it from the app bundle.
@@ -164,6 +176,8 @@ function createWindow(show = true) {
     autoHideMenuBar: true,
     webPreferences: { contextIsolation: true, sandbox: true },
   });
+  if (maximized) window.once('show', () => window?.maximize());
+  rememberWindow(window, windowStatePath);
   window.on('close', event => {
     if (quitting || !tray) return;
     event.preventDefault();
@@ -215,13 +229,16 @@ app.whenReady().then(async () => {
   try {
     if (!(await healthy())) startServer();
     await waitForServer();
+    serverReady = true;
     createWindow(!startHidden);
     tray = await createTray(root, { open, quit: () => app.quit() }).catch(error => { console.warn('Imprint tray:', error instanceof Error ? error.message : error); return undefined; });
     if (!tray && startHidden) open();
     watchCheckIns(origin, open);
     watchAiPause(origin, open, join(dataDir, 'ai-pause.json'));
-    followLoginItem(origin, root);
-    followReminders(origin, {
+    // A demo or test copy (IMPRINT_SYSTEM_HOOKS=off) leaves the system's login item and reminder timer to the real install.
+    const systemHooks = process.env.IMPRINT_SYSTEM_HOOKS !== 'off';
+    if (systemHooks) followLoginItem(origin, root);
+    if (systemHooks) followReminders(origin, {
       command: app.isPackaged ? [process.env.APPIMAGE || process.execPath, '--hidden'] : [process.execPath, root, '--hidden'],
       // A development copy is woken with the same data and port it runs with now.
       env: app.isPackaged ? {} : Object.fromEntries(Object.entries(process.env).filter(([key]) => key === 'PORT' || key.startsWith('IMPRINT_'))
