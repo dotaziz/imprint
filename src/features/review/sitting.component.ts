@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal, untracked, viewChild } from '@angular/core';
+import { afterRenderEffect, ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { LucideX } from '@lucide/angular';
 import type { LibraryMark } from '../../../shared/library';
 import type { Confidence, ItemForm, PublicItem } from '../../../shared/practice';
@@ -26,8 +26,8 @@ import { SittingSummaryComponent } from './sitting-summary.component';
 import { FocusOnMountDirective, SittingFrameComponent, SittingLoadingComponent } from './sitting-frame.component';
 import { injectSittingKeys } from './sitting-keys';
 
-/** Forms answered by explaining, where saying it aloud is as good as writing it. Worked problems stay on paper. */
-const spokenForms = new Set<ItemForm>(['recall', 'define', 'explain', 'compare', 'compare-two', 'relate', 'principle', 'essay', 'teach-back', 'defend']);
+/** Forms that stay on paper; every other one can be said aloud as well as written (001 R10-R11). */
+const paperForms = new Set<ItemForm>(['problem']);
 
 /** One card's question and the learner's page. Created per card (React keyed it by position), so its capture, clues and commit start fresh. */
 @Component({
@@ -38,7 +38,7 @@ const spokenForms = new Set<ItemForm>(['recall', 'define', 'explain', 'compare',
   template: `<div class="sitting-stage">
     <article appCardFront [item]="item()" [draft]="draft()"><app-clues-panel slot="footer" [clues]="clues" /></article>
     <section class="sitting-work" aria-label="Your answer">
-      <app-capture-page [capture]="capture" label="Your answer" [check]="snap" (submitted)="focusCommit()" />
+      <app-capture-page [capture]="capture" label="Your answer" [voice]="spoken()" [check]="snap" (submitted)="focusCommit()" />
       @if (watch.hint()) {
         <p class="capture-hint" role="status">{{ watch.hint() }}
           <button appUiButton variant="icon" aria-label="Dismiss hint" (click)="watch.dismiss()"><svg lucideX [size]="14" /></button></p>
@@ -62,7 +62,7 @@ export class QuestionStepComponent {
   protected readonly answeredInBlock = computed(() => blockAnswers(this.blockResult()));
   protected readonly checker = injectCheck(this.capture, () => undefined, () => this.answeredInBlock());
   protected readonly clues = injectClues(() => this.item().id, () => this.run().plan?.id);
-  protected readonly spoken = computed(() => spokenForms.has(this.item().form));
+  protected readonly spoken = computed(() => !paperForms.has(this.item().form));
   private readonly commitRow = viewChild.required(CommitComponent);
   private committed = false;
 
@@ -245,6 +245,16 @@ export class SittingComponent {
     return section ? (section.fromPage === section.toPage ? `p. ${section.fromPage}` : `pp. ${section.fromPage}–${section.toPage}`) : undefined;
   });
   protected readonly source = computed(() => this.marked()?.title);
+
+  constructor() {
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    // Every card, and every back, starts at its top; the frame would otherwise keep the last one's scroll.
+    afterRenderEffect(() => {
+      this.phase(); this.shown();
+      host.querySelector('.review')?.scrollTo({ top: 0 });
+    });
+  }
+
   /** Where the mark's questions stand; the server takes Later only once they are ready. */
   protected readonly recall = computed(() => {
     // The run polls the server until the questions arrive; the document detail is not refreshed, so the run wins when it knows.

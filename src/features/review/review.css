@@ -25,10 +25,13 @@
 .review-stage { flex: 1; display: flex; flex-direction: column; padding: var(--imprint-space-8) clamp(var(--imprint-space-4), 4vw, var(--imprint-space-16)) var(--imprint-space-12); }
 .review-loading { flex: 1; display: grid; place-items: center; }
 .review-landing { width: 100%; max-width: 760px; margin: 0 auto; display: grid; gap: var(--imprint-space-6); }
-.page.review-screen { max-width: calc(var(--imprint-page-width) + 2 * clamp(var(--imprint-space-5), 4vw, var(--imprint-space-16))); padding-inline: clamp(var(--imprint-space-5), 4vw, var(--imprint-space-16)); }
+.page.review-screen { max-width: none; padding-inline: var(--imprint-page-inset); }
 .review-screen .review-landing { max-width: none; gap: var(--imprint-space-10); }
 .review-screen > .review-loading { min-height: 280px; }
 .ui-tooltip-content > .ui-shortcut { margin-left: var(--imprint-space-2); }
+
+/* One column no wider than its card, so a long question is cut short instead of widening the page. */
+.review-landing, .review-groups, .review-group, .undecided, .sitting-summary, .sitting-groups, .sitting-group, .sitting-rows, .sitting-row-back { grid-template-columns: minmax(0, 1fr); }
 
 /* Card and page side by side: the card on the left, the learner's page on the right, front and back alike. */
 .sitting-stage {
@@ -50,6 +53,8 @@
 .sitting-clue { justify-self: start; }
 .sitting-work { display: grid; gap: var(--imprint-space-3); min-width: 0; }
 .sitting-tray { display: grid; gap: var(--imprint-space-3); }
+.sitting-commit { display: grid; gap: var(--imprint-space-2); }
+.sitting-commit-label { color: var(--imprint-muted); font-size: var(--imprint-text-sm); font-weight: var(--imprint-weight-medium); }
 .sitting-commit .ui-segmented-control { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .sitting-commit .ui-segmented-item { justify-content: center; white-space: nowrap; }
 
@@ -57,10 +62,10 @@
 .sitting-back { gap: var(--imprint-space-4); }
 .sitting-asked { color: var(--imprint-muted); font-size: var(--imprint-text-md); }
 .sitting-asked p { margin: 0; }
-.sitting-answer { display: grid; gap: var(--imprint-space-1); font-size: var(--imprint-text-lg); }
+.sitting-answer { display: grid; gap: var(--imprint-space-1); font-size: var(--imprint-text-xl); font-weight: var(--imprint-weight-medium); }
 .sitting-answer .markdown > :last-child { margin-bottom: 0; }
 .sitting-label { margin: 0; color: var(--imprint-muted); font-size: var(--imprint-text-sm); font-weight: var(--imprint-weight-medium); }
-.sitting-quote { margin: 0; padding-inline-start: var(--imprint-space-3); border-inline-start: 2px solid var(--imprint-border); font-family: var(--imprint-font-reading); font-size: var(--imprint-text-reading); }
+.sitting-quote { margin: 0; padding-inline-start: var(--imprint-space-3); border-inline-start: 2px solid var(--imprint-border); font-family: var(--imprint-font-reading); font-size: var(--imprint-text-reading); line-height: var(--imprint-leading-reading); }
 .sitting-citation { margin: calc(var(--imprint-space-2) * -1) 0 0 calc(var(--imprint-space-3) * -1); }
 .sitting-grade { display: grid; gap: var(--imprint-space-3); padding-top: var(--imprint-space-4); border-top: 1px solid var(--imprint-border); }
 .sitting-grade-line { margin: 0; min-height: 28px; display: flex; align-items: center; gap: var(--imprint-space-2); font-family: var(--imprint-font-reading); font-size: var(--imprint-text-2xl); font-weight: var(--imprint-weight-medium); line-height: var(--imprint-leading-tight); }
@@ -96,7 +101,9 @@
 .sitting-rows [data-status="wrong"] .sitting-row > svg:first-child { color: var(--imprint-danger); }
 .sitting-row > svg { flex: none; }
 .sitting-row-prompt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--imprint-text-md); }
-.sitting-row-prompt .markdown, .sitting-row-prompt p { display: inline; margin: 0; }
+/* The Markdown box scrolls wide content by default; here it is cut short with the row. */
+.sitting-row .sitting-row-prompt .markdown { display: block; overflow: hidden; text-overflow: ellipsis; }
+.sitting-row-prompt p { display: inline; margin: 0; }
 .sitting-row-chevron { color: var(--imprint-muted); transition: transform var(--imprint-duration-fast) var(--imprint-ease-in-out); }
 .sitting-row[aria-expanded="true"] .sitting-row-chevron { transform: rotate(180deg); }
 .sitting-row-back { display: grid; gap: var(--imprint-space-4); padding: var(--imprint-space-2) var(--imprint-space-2) var(--imprint-space-5) var(--imprint-space-8); }

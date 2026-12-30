@@ -28,6 +28,7 @@ import { PlacePickerComponent } from '../organize/place-picker.component';
 import { PluginNotesComponent } from '../plugins/plugin-notes.component';
 import { DeleteWorkspaceDialogComponent } from './delete-workspace-dialog.component';
 import { DeskComponent } from './desk.component';
+import { HistoryComponent } from './history.component';
 import { InlineTextComponent } from './inline-text.component';
 import { areaTitle, ideaPlace } from './places';
 import { currentDocument, injectDueByDocument } from './progress';
@@ -40,7 +41,7 @@ import { WorkspaceSettingsComponent } from './workspace-settings.component';
   imports: [
     ConversationThreadComponent, AppLinkComponent, PageHeaderComponent, UiAlertComponent, UiBreadcrumbComponent, UiButtonComponent, ...UI_TABS, UiTooltipDirective,
     CanvasBoardComponent, LearningsComponent, ResourcesComponent, PlacePickerComponent, PluginNotesComponent, DeleteWorkspaceDialogComponent, DeskComponent,
-    InlineTextComponent, StartCardComponent, WorkspaceSettingsComponent, FileDropDirective, NgTemplateOutlet, AddMenuComponent, LucideSettings2, LucideWaypoints,
+    InlineTextComponent, StartCardComponent, WorkspaceSettingsComponent, HistoryComponent, FileDropDirective, NgTemplateOutlet, AddMenuComponent, LucideSettings2, LucideWaypoints,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
@@ -68,8 +69,10 @@ export class WorkspaceViewComponent {
     const uploads = this.library.uploads(), details = this.library.details();
     return currentDocument(this.documents().filter(document => !uploads[document.id]), id => details[id]?.marks);
   });
-  protected readonly view = computed<'overview' | 'canvas'>(() =>
-    this.hasContent() && new URLSearchParams(this.navigation.location().search).get('view') === 'canvas' ? 'canvas' : 'overview');
+  protected readonly view = computed<'overview' | 'canvas' | 'history'>(() => {
+    const view = new URLSearchParams(this.navigation.location().search).get('view');
+    return this.hasContent() && (view === 'canvas' || view === 'history') ? view : 'overview';
+  });
   protected readonly breadcrumb = computed(() => [{ label: this.area().title, to: areaPath(this.area().id), tint: this.tint() }]);
   protected readonly filter = computed(() => ({ workspaceId: this.workspace().id }));
   protected readonly practicePath = practicePath;
@@ -99,7 +102,7 @@ export class WorkspaceViewComponent {
   protected show(value: string | number | null) {
     const { pathname, search } = this.navigation.location();
     const next = new URLSearchParams(search);
-    if (value === 'canvas') next.set('view', 'canvas'); else next.delete('view');
+    if (value === 'canvas' || value === 'history') next.set('view', value); else next.delete('view');
     this.navigation.go(pathname + (next.size ? '?' + next : ''));
   }
 

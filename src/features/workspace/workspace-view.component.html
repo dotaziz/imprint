@@ -17,16 +17,20 @@
     </header>
     @if (editError()) { <div appUiAlert variant="destructive" class="place-error" dismissible (dismiss)="editError.set('')">{{ editError() }}</div> }
     @if (!wide) { <div class="workspace-switch"><ng-container [ngTemplateOutlet]="toggle" /></div> }
-    @if (hasContent() && wide) {
+    @if (hasContent()) {
       <div class="workspace-tabs">
-        <app-ui-tabs [value]="view()" (valueChange)="show($event)">
-          <app-ui-tabs-list ariaLabel="Workspace view"><button appUiTab value="overview">Overview</button><button appUiTab value="canvas">Canvas</button></app-ui-tabs-list>
+        <app-ui-tabs [value]="wide || view() !== 'canvas' ? view() : 'overview'" (valueChange)="show($event)">
+          <app-ui-tabs-list ariaLabel="Workspace view">
+            <button appUiTab value="overview">Overview</button>@if (wide) {<button appUiTab value="canvas">Canvas</button>}<button appUiTab value="history">History</button>
+          </app-ui-tabs-list>
         </app-ui-tabs>
-        <a [appLink]="mapOutlinePath(workspace().id)" variant="ghost" size="sm"><svg lucideWaypoints [size]="16" />Outline</a>
+        @if (wide) { <a [appLink]="mapOutlinePath(workspace().id)" variant="ghost" size="sm"><svg lucideWaypoints [size]="16" />Outline</a> }
       </div>
     }
     @if (view() === 'canvas' && wide) {
       <app-canvas-board [workspaceId]="workspace().id" />
+    } @else if (view() === 'history') {
+      <app-history [workspaceId]="workspace().id" />
     } @else {
       <div class="workspace-overview">
         <app-resources [workspaceId]="workspace().id" [picker]="picker" [due]="due()" (move)="moving.set($event)">

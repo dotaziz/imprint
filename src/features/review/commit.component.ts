@@ -8,7 +8,8 @@ import { UiSegmentedControlComponent, type SegmentedOption } from '../../compone
   imports: [UiSegmentedControlComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'sitting-commit', '(keydown)': 'key($event)' },
-  template: `<app-ui-choice-buttons ariaLabel="How sure" [options]="options()" [value]="chosen()" [disabled]="busy()" (valueChange)="changed($event)" />`,
+  template: `<span class="sitting-commit-label" aria-hidden="true">How sure?</span>
+    <app-ui-choice-buttons ariaLabel="How sure" [options]="options()" [value]="chosen()" [disabled]="busy()" (valueChange)="changed($event)" />`,
 })
 export class CommitComponent {
   readonly ready = input.required<boolean>();

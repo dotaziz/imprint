@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
-import { LucidePlus } from '@lucide/angular';
+import { LucideEllipsis, LucidePlus, LucideTrash2 } from '@lucide/angular';
 import { courseTint, type CourseTint } from '../../../shared/library';
 import { NavigationService } from '../../app/navigation.service';
 import { workspacePath } from '../../app/routes';
@@ -10,11 +10,14 @@ import { UiCourseDotDirective } from '../../components/ui/badge.component';
 import { UiButtonComponent } from '../../components/ui/button.component';
 import { UiEmptyStateComponent } from '../../components/ui/empty-state.component';
 import { UiReadingLineComponent } from '../../components/ui/reading-line.component';
+import { UI_MENU } from '../../components/ui/menu.component';
+import { UI_TABS } from '../../components/ui/tabs.component';
 import { displayTitle } from '../../lib/titles';
 import { LibraryStore, type LibraryCourseRow, type LibraryWorkspaceRow } from '../library/library.store';
 import { NameDialogComponent } from '../library/name-dialog.component';
 import { CoverComponent } from '../library/resources.component';
 import { DeleteWorkspaceDialogComponent } from './delete-workspace-dialog.component';
+import { HistoryComponent } from './history.component';
 import { InlineTextComponent } from './inline-text.component';
 import { currentDocument, dayLabel, lastOpened, readingProgress } from './progress';
 
@@ -66,7 +69,7 @@ export class WorkspaceCardComponent {
   selector: 'app-area-view',
   imports: [
     PageHeaderComponent, UiAlertComponent, UiCourseDotDirective, UiButtonComponent, UiEmptyStateComponent, NameDialogComponent,
-    DeleteWorkspaceDialogComponent, InlineTextComponent, WorkspaceCardComponent, LucidePlus,
+    DeleteWorkspaceDialogComponent, InlineTextComponent, WorkspaceCardComponent, HistoryComponent, ...UI_MENU, ...UI_TABS, LucideEllipsis, LucidePlus, LucideTrash2,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
@@ -81,7 +84,14 @@ export class WorkspaceCardComponent {
       <button slot="actions" appUiButton variant="ghost" class="area-delete" (click)="deleting.set(true)">Delete area</button>
     </header>
     @if (editError()) { <div appUiAlert variant="destructive" class="place-error" dismissible (dismiss)="editError.set('')">{{ editError() }}</div> }
-    @if (workspaces().length > 0) {
+    <div class="workspace-tabs">
+      <app-ui-tabs [value]="view()" (valueChange)="show($event)">
+        <app-ui-tabs-list ariaLabel="Area view"><button appUiTab value="workspaces">Workspaces</button><button appUiTab value="history">History</button></app-ui-tabs-list>
+      </app-ui-tabs>
+    </div>
+    @if (view() === 'history') {
+      <app-history [courseId]="area().id" />
+    } @else if (workspaces().length > 0) {
       <div class="area-cards">@for (workspace of workspaces(); track workspace.id) { <article appWorkspaceCard [workspace]="workspace" [tint]="tint()"></article> }</div>
     } @else {
       <section appUiEmptyState title="No workspaces yet"></section>
@@ -99,6 +109,15 @@ export class AreaViewComponent {
   protected readonly editError = signal('');
   protected readonly tint = computed(() => courseTint(this.area()));
   protected readonly workspaces = computed(() => (this.library.data()?.workspaces ?? []).filter(workspace => workspace.areaId === this.area().id).sort((a, b) => a.order - b.order));
+
+  protected readonly view = computed(() => new URLSearchParams(this.navigation.location().search).get('view') === 'history' ? 'history' : 'workspaces');
+
+  protected show(value: string | number | null) {
+    const { pathname, search } = this.navigation.location();
+    const next = new URLSearchParams(search);
+    if (value === 'history') next.set('view', 'history'); else next.delete('view');
+    this.navigation.go(pathname + (next.size ? '?' + next : ''));
+  }
 
   protected readonly saveTitle = (title: string) => this.library.updateCourse(this.area().id, { title });
   protected readonly saveGoal = (goal: string) => this.library.updateCourse(this.area().id, { goal });

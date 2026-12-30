@@ -1,5 +1,5 @@
 import { computed, DestroyRef, effect, inject, Injectable, signal, untracked } from '@angular/core';
-import type { AttemptKind, AttemptView, Confidence, FreeRecall, Grade, PracticeOverview, PublicItem, SessionPlan, WeeklyEntry } from '../../../shared/practice';
+import type { AttemptKind, AttemptView, Confidence, FreeRecall, Grade, PracticeOverview, PublicItem, ReviewIdeas, SessionPlan, WeeklyEntry } from '../../../shared/practice';
 import { UNSORTED_AREA_ID } from '../../../shared/library';
 import { effectiveGrade } from '../../../shared/spacing';
 import { insertRelearn } from '../../../shared/session-builder';
@@ -35,6 +35,11 @@ type Store = {
 };
 const empty: Store = { runs: {}, active: null, attempts: {}, recalls: {}, drafts: {}, weekly: {}, weeklyErrors: {}, documentCourses: {}, removed: {} };
 const POLL_MS = 3000;
+/** Right after an answer is handed in the learner is looking at it, so its grade is asked for more often. */
+const FAST_POLL_MS = 1000;
+const FAST_POLL_FOR_MS = 60_000;
+/** Writing a retry question takes a model call. The browser allows six connections, so these never take the ones answers are saved on. */
+const MAX_RETRY_REQUESTS = 2;
 const MAX_TRIES = 4;
 const attemptKind: Record<RunSource, AttemptKind> = { mark: 'markRecall', practice: 'scheduled', weekly: 'weekly', pretest: 'pretest' };
 
@@ -69,9 +74,20 @@ export class PracticeStore {
   private readonly store = signal<Store>(empty);
   private readonly inFlight = new Set<string>();
   private readonly retried = new Set<string>();
+  private readonly _ideas = signal<ReviewIdeas | null>(null);
+  private readonly _ideasError = signal('');
+  /** Counts overview loads, so the ideas are fetched once for each. */
+  private overviewLoads = 0;
+  private readonly retryQueue: { key: string; attemptId: string }[] = [];
+  private retryRequests = 0;
+  private ideasLoadedFor = -1;
+  private handedInAt = 0;
+  private resentAt = 0;
 
   readonly overview = this._overview.asReadonly();
   readonly overviewError = this._overviewError.asReadonly();
+  readonly ideas = this._ideas.asReadonly();
+  readonly ideasError = this._ideasError.asReadonly();
   readonly due = computed(() => this._overview()?.due ?? 0);
   readonly runs = computed(() => this.store().runs);
   readonly active = computed(() => this.store().active);
@@ -107,7 +123,8 @@ export class PracticeStore {
             const attemptId = entry.attemptId;
             if (!attemptId || entry.retryOf || this.retried.has(attemptId) || !isAgain(attempts[attemptId]?.view)) continue;
             this.retried.add(attemptId);
-            void practiceApi.retryQuestion(attemptId).then(({ item }) => { if (item) this.addRetry(run.key, attemptId, item); }, () => this.retried.delete(attemptId));
+            this.retryQueue.push({ key: run.key, attemptId });
+            this.askForRetries();
           }
         }
       });
@@ -115,8 +132,12 @@ export class PracticeStore {
 
     effect(onCleanup => {
       if (!this.busy()) return;
-      const timer = window.setInterval(() => this.tick(), POLL_MS);
-      onCleanup(() => window.clearInterval(timer));
+      let timer = 0;
+      const wait = () => {
+        timer = window.setTimeout(() => { this.tick(); wait(); }, Date.now() - this.handedInAt < FAST_POLL_FOR_MS ? FAST_POLL_MS : POLL_MS);
+      };
+      wait();
+      onCleanup(() => window.clearTimeout(timer));
     });
   }
 
@@ -131,9 +152,22 @@ export class PracticeStore {
   }
 
   readonly refresh = async () => {
+    this.overviewLoads++;
     try { this._overview.set(await practiceApi.overview()); this._overviewError.set(''); }
     catch (failure) { this._overviewError.set(errorText(failure)); }
   };
+
+  /** The review list. The last one stays on screen while a newer one loads; without `force`, it loads once per overview. */
+  async loadIdeas(force = false) {
+    const load = this.overviewLoads;
+    if (!force && this.ideasLoadedFor === load) return;
+    this.ideasLoadedFor = load;
+    try {
+      const ideas = await practiceApi.ideas();
+      if (this.ideasLoadedFor !== load) return;
+      this._ideas.set(ideas); this._ideasError.set('');
+    } catch (failure) { if (this.ideasLoadedFor === load) this._ideasError.set(errorText(failure)); }
+  }
 
   private async once(id: string, work: () => Promise<void>) {
     if (this.inFlight.has(id)) return;
@@ -212,6 +246,7 @@ export class PracticeStore {
   }
 
   private sendAttempt(id: string) {
+    this.handedInAt = Date.now();
     return this.once('attempt:' + id, async () => {
       const record = this.current.attempts[id];
       if (!record) return;
@@ -260,6 +295,17 @@ export class PracticeStore {
     void this.sendAttempt(id);
   }
 
+  private askForRetries() {
+    while (this.retryRequests < MAX_RETRY_REQUESTS && this.retryQueue.length) {
+      const { key, attemptId } = this.retryQueue.shift()!;
+      if (!this.current.runs[key]) continue;
+      this.retryRequests++;
+      void practiceApi.retryQuestion(attemptId)
+        .then(({ item }) => { if (item) this.addRetry(key, attemptId, item); }, () => { this.retried.delete(attemptId); })
+        .finally(() => { this.retryRequests--; this.askForRetries(); });
+    }
+  }
+
   /** The missed idea's one retry in this sitting, after at least five other cards or at the end, never before the card on screen. */
   private addRetry(key: string, attemptId: string, item: PublicItem) {
     this.patchRun(key, run => {
@@ -291,6 +337,7 @@ export class PracticeStore {
   }
 
   private sendRecall(id: string) {
+    this.handedInAt = Date.now();
     return this.once('recall:' + id, async () => {
       const record = this.current.recalls[id];
       if (!record) return;
@@ -348,10 +395,12 @@ export class PracticeStore {
 
   /** A clearer copy of work Imprint could not read; it is graded again as the same answer. */
   async sendPages(id: string, page: { images: string[]; recordingIds: string[] }) {
+    this.handedInAt = Date.now();
     const view = await practiceApi.sendPages(id, { ...(page.images.length ? { images: page.images } : {}), ...(page.recordingIds.length ? { recordingIds: page.recordingIds } : {}) });
     this.patchAttempt(id, () => ({ view }));
   }
   async sayBack(id: string, page: { text: string; heard: string; images: string[]; recordingIds: string[] }) {
+    this.handedInAt = Date.now();
     const view = await practiceApi.sayBack(id, { ...(page.text ? { answerText: page.text } : {}), ...(page.heard ? { heard: page.heard } : {}),
       ...(page.images.length ? { images: page.images } : {}), ...(page.recordingIds.length ? { recordingIds: page.recordingIds } : {}) });
     this.patchAttempt(id, () => ({ view }));
@@ -455,20 +504,26 @@ export class PracticeStore {
 
   private tick() {
     const current = this.current;
+    // Unsent answers keep the slower pace, so a short outage does not use up their tries.
+    const resend = Date.now() - this.resentAt >= POLL_MS;
+    if (resend) this.resentAt = Date.now();
     for (const run of Object.values(current.runs)) if (run.markId && run.generating && !run.plan && !run.error) void this.loadMark(run.key, run.markId);
     const waiting: string[] = [];
     for (const [id, record] of Object.entries(current.attempts)) {
-      if (!record.sent && record.error && record.tries < MAX_TRIES) void this.sendAttempt(id);
+      if (!record.sent && record.error && record.tries < MAX_TRIES) { if (resend) void this.sendAttempt(id); }
       else if (record.sent && waitingFor(record.view)) waiting.push(id);
     }
     if (waiting.length) void this.once('attempts', async () => {
       try {
         const views = await practiceApi.attempts(waiting.slice(0, 50));
-        for (const view of views) this.patchAttempt(view.id, () => ({ view }));
+        for (const view of views) {
+          // Still being checked, nothing new: leave the record alone so the card does not render again.
+          if (JSON.stringify(this.current.attempts[view.id]?.view) !== JSON.stringify(view)) this.patchAttempt(view.id, () => ({ view }));
+        }
       } catch { /* The next poll asks again. */ }
     });
     for (const [id, record] of Object.entries(current.recalls)) {
-      if (!record.sent && record.error && record.tries < MAX_TRIES) void this.sendRecall(id);
+      if (!record.sent && record.error && record.tries < MAX_TRIES) { if (resend) void this.sendRecall(id); }
       else if (record.sent && record.view?.status === 'pending') void this.once('recall-view:' + id, async () => {
         try { const view = await practiceApi.getFreeRecall(id); this.patchRecall(id, () => ({ view })); }
         catch { /* The next poll asks again. */ }

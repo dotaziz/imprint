@@ -8,7 +8,7 @@ import type { AddressInfo } from 'node:net';
 import express from 'express';
 import { createApp } from '../server/app.js';
 import { searchRoutes, type SearchApi } from '../server/search-routes.js';
-import { findPastWork } from '../server/past-work.js';
+import { findPastWork, workHistory } from '../server/past-work.js';
 import type { LibraryStore } from '../server/library-contracts.js';
 import type { PracticeAttempt, PracticeConcept, PracticeItem } from '../shared/practice.js';
 import type { StateStore } from '../server/state.js';
@@ -415,6 +415,37 @@ test('past work: graded answers matching every word, newest first; a due idea is
   assert.deepEqual(findPastWork(store, 'hydrology', '2026-12-07').map(h => [h.attemptId, h.due, h.grade]), [['a2', true, 'partial'], ['a1', false, 'partial']]);
   assert.deepEqual(findPastWork(store, 'oxbo', '2026-12-07').map(h => h.prompt), ['How does an oxbow lake form?']);
   assert.deepEqual(findPastWork(store, 'secret', '2026-12-07'), []);
+});
+
+test('history: every answer in an area or a workspace, newest first, paged, with totals for the whole scope', () => {
+  const schedule = (dueDay: string) => ({ box: 1 as const, dueDay, lastDay: null, rightInBox3: 0, partials: 0, lapses: 0, reviews: 0, missStreak: 0, schedulerVersion: 1 });
+  const concept = (id: string, courseId: string, documentId: string, dueDay: string): PracticeConcept => ({ id, courseId, title: id, sourceKind: 'mark', sourceId: 'm', documentId, markId: 'm', importance: 2, association: false, grasped: false, status: 'active', schedule: schedule(dueDay), createdAt: '2026-12-01T00:00:00.000Z' });
+  const item = (id: string, conceptId: string, page: number): PracticeItem => ({ id, conceptId, form: 'explain', phrasings: ['Question ' + id], reference: 'r', sourceQuote: 'q', citation: { label: 'p. ' + page, page, source: 'book' }, revision: 1 });
+  const attempt = (id: string, itemId: string, conceptId: string, createdAt: string, extra: Partial<PracticeAttempt> = {}): PracticeAttempt => ({ id, itemId, conceptId, createdAt, day: createdAt.slice(0, 10), timeZone: 'UTC', kind: 'scheduled', confidence: 'sure', snapshotIds: [], hintUsed: false, durationMs: 1, requestHash: 'h', status: 'complete', grade: 'right', sessionId: 's1', ...extra });
+  const store = {
+    readLibrary: () => ({ courses: [], documents: [{ id: 'd1', title: 'Rivers', workspaceId: 'w1' }, { id: 'd2', title: 'Deltas', workspaceId: 'w2' }, { id: 'd3', title: 'Stars', workspaceId: 'w3' }] }),
+    readConcepts: () => [concept('c1', 'geo', 'd1', '2026-12-30'), concept('c2', 'geo', 'd2', '2026-12-01'), concept('c3', 'space', 'd3', '2026-12-30')],
+    readItems: (ids: string[]) => [item('i1', 'c1', 12), item('i2', 'c2', 4), item('i3', 'c3', 9)].filter(i => ids.includes(i.conceptId)),
+    readAttempts: () => [
+      attempt('a1', 'i1', 'c1', '2026-12-02T10:00:00.000Z'),
+      attempt('a2', 'i2', 'c2', '2026-12-03T10:00:00.000Z', { grade: 'partial', asked: { prompt: 'As asked', revision: 1, form: 'explain', reference: 'r', sourceQuote: 'q', citation: { label: 'p. 5', page: 5, source: 'book' } } }),
+      attempt('a3', 'i1', 'c1', '2026-12-04T10:00:00.000Z', { grade: 'wrong', override: { grade: 'right', reason: 'x', at: '2026-12-04T11:00:00.000Z' } }),
+      attempt('a4', 'i1', 'c1', '2026-12-05T10:00:00.000Z', { status: 'pending', grade: undefined }),
+      attempt('a5', 'i3', 'c3', '2026-12-05T11:00:00.000Z'),
+    ],
+  } as unknown as Pick<LibraryStore, 'readLibrary' | 'readConcepts' | 'readItems' | 'readAttempts'>;
+  const area = workHistory(store, { courseId: 'geo' }, '2026-12-07');
+  assert.deepEqual(area.entries.map(e => e.attemptId), ['a4', 'a3', 'a2', 'a1']);
+  assert.deepEqual(area.totals, { answered: 4, right: 2, partial: 1, wrong: 0 });
+  assert.equal(area.next, undefined);
+  const a2 = area.entries.find(e => e.attemptId === 'a2')!;
+  assert.deepEqual([a2.prompt, a2.source, a2.due, a2.workspaceId], ['As asked', 'Deltas · p. 5', true, 'w2']);
+  assert.deepEqual([area.entries[1].grade, area.entries[0].grade, area.entries[0].status], ['right', undefined, 'pending']);
+  assert.deepEqual(workHistory(store, { workspaceId: 'w1' }, '2026-12-07').entries.map(e => e.attemptId), ['a4', 'a3', 'a1']);
+  assert.deepEqual(workHistory(store, { courseId: 'geo' }, '2026-12-07', { grade: 'partial' }).entries.map(e => e.attemptId), ['a2']);
+  const first = workHistory(store, { courseId: 'geo' }, '2026-12-07', { limit: 3 });
+  assert.deepEqual(first.entries.map(e => e.attemptId), ['a4', 'a3', 'a2']);
+  assert.deepEqual(workHistory(store, { courseId: 'geo' }, '2026-12-07', { limit: 3, before: first.next }).entries.map(e => e.attemptId), ['a1']);
 });
 
 test('the tutor\'s search follows the learner\'s confirmed links one step, after the direct hits', async () => {

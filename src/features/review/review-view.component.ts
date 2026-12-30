@@ -130,7 +130,7 @@ export class PretestReviewComponent {
             <app-ui-select slot="actions" compact ariaLabel="Area" [value]="courseId() ?? 'all'" [options]="areaOptions()" (valueChange)="pickArea($event)" />
           }
           @if (!offer() && due() > 0) {
-            <button slot="actions" appUiButton size="lg" (click)="startHere()">Start, {{ due() }} {{ due() === 1 ? 'question' : 'questions' }}</button>
+            <button slot="actions" appUiButton size="lg" (click)="startHere()">Start</button>
           }
         </header>
         @if (practice.overviewError()) {
@@ -169,6 +169,8 @@ export class SessionReviewComponent {
   private sittingOffered = false;
 
   constructor() {
+    // Loads beside the overview, so the page fills in one step.
+    void this.practice.loadIdeas(true);
     // A planned run with no questions is over before it starts.
     effect(() => {
       const active = this.active();
