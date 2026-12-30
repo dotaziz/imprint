@@ -29,7 +29,7 @@ import { currentDocument, dayLabel, lastOpened, readingProgress } from './progre
   host: { class: 'ui-card area-card', 'data-slot': 'card', '[attr.data-tint]': 'tint() ?? null', '[attr.aria-labelledby]': 'heading()' },
   template: `<div class="area-card-head">
       <h2 [id]="heading()"><a [appLink]="workspacePath(workspace().id)" class="area-card-link">{{ workspace().title }}</a></h2>
-      @if (workspace().dueCount > 0) { <span class="place-due">{{ workspace().dueCount }} due</span> }
+      @if (workspace().dueCount > 0) { <span class="place-due">Questions ready</span> }
     </div>
     @if (covers().length > 0) {
       <div class="area-card-covers" aria-hidden="true">@for (document of covers(); track document.id) { <span appCover [document]="document"></span> }</div>
@@ -81,7 +81,10 @@ export class WorkspaceCardComponent {
       <app-inline-text slot="sub" [value]="area().goal ?? ''" label="Edit goal" empty="Add a goal" multiline [maxLength]="2000" className="place-goal"
         [save]="saveGoal" (error)="editError.set($event)" />
       <button slot="actions" appUiButton variant="outline" (click)="creating.set(true)"><svg lucidePlus [size]="16" />New workspace</button>
-      <button slot="actions" appUiButton variant="ghost" class="area-delete" (click)="deleting.set(true)">Delete area</button>
+      <button slot="actions" appUiButton variant="ghost" size="icon" aria-label="More for this area" [appUiMenuTrigger]="more"><svg lucideEllipsis [size]="18" /></button>
+      <ng-template #more>
+        <app-ui-menu side="bottom" align="end"><button appUiMenuItem class="resource-menu-danger" (click)="deleting.set(true)"><svg lucideTrash2 [size]="16" />Delete area…</button></app-ui-menu>
+      </ng-template>
     </header>
     @if (editError()) { <div appUiAlert variant="destructive" class="place-error" dismissible (dismiss)="editError.set('')">{{ editError() }}</div> }
     <div class="workspace-tabs">

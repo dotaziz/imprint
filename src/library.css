@@ -22,7 +22,6 @@
 
 .resource-meta { display: flex; flex-wrap: wrap; gap: 0 var(--imprint-space-4); margin: 0; color: var(--imprint-muted); font-size: var(--imprint-text-sm); font-variant-numeric: tabular-nums; }
 .resource-meta-place { color: var(--imprint-text); font-weight: var(--imprint-weight-medium); }
-.resource-meta-due { color: var(--imprint-accent); font-weight: var(--imprint-weight-medium); }
 
 .resource-list { display: grid; margin: 0; padding: 0; list-style: none; }
 .resource-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--imprint-space-2); padding-right: var(--imprint-space-3); }

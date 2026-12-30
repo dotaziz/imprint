@@ -49,12 +49,10 @@ function currentResource(documents: LibraryDocument[]) {
                     </span>
                   }
                 </div>
-              } @else if (row.due > 0) {
-                <span class="pick-up-meta">{{ row.due }} due</span>
               }
             </div>
-            @if (row.due > 0) {
-              <a [appLink]="practicePath(workspace.areaId) + '&start=1'" variant="outline" size="sm" [attr.aria-label]="'Start, ' + row.due + ' due in ' + workspace.title">Start</a>
+            @if (row.ready) {
+              <a [appLink]="practicePath(workspace.areaId) + '&start=1'" variant="outline" size="sm" [attr.aria-label]="'Start questions on ' + workspace.title">Start</a>
             } @else if (resource) {
               <a [appLink]="resourcePath(resource)" variant="outline" size="sm">{{ row.page ? 'Continue' : 'Open' }}</a>
             } @else {
@@ -87,7 +85,7 @@ export class PickUpComponent {
       return {
         workspace, resource, page,
         tint: area ? courseTint(area) : undefined,
-        due: area?.paused ? 0 : workspace.dueCount,
+        ready: !area?.paused && workspace.dueCount > 0,
         pageText: resource && page ? pageText(page, resource.pageCount) : 'Not started',
       };
     });

@@ -21,11 +21,12 @@
 .map-room-due.ui-button { padding: 0; color: var(--imprint-text); font-size: var(--imprint-text-sm); font-weight: var(--imprint-weight-medium); }
 :is(.map-room-title, .map-room-due, .map-workspace-title).ui-button:hover { text-decoration: underline; text-underline-offset: 3px; }
 
-.map-room-floor { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--imprint-space-3); }
+.map-room-title .ui-course-dot { margin-right: var(--imprint-space-2); }
+
+.map-room-floor { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--imprint-space-5) var(--imprint-space-6); }
 .map-room-floor > .map-dots { flex-basis: 100%; }
 .map-workspace {
-  display: grid; grid-template-rows: auto 1fr; gap: var(--imprint-space-2); min-width: 148px; min-height: 84px; padding: var(--imprint-space-3);
-  border: 1px solid var(--imprint-border); border-radius: var(--imprint-radius-control);
+  display: grid; grid-template-rows: auto 1fr; gap: var(--imprint-space-2); min-width: 148px; min-height: 64px;
 }
 .map-workspace-none { align-self: end; margin: 0; color: var(--imprint-muted); font-size: var(--imprint-text-sm); }
 .map-workspace-title.ui-button {
@@ -76,7 +77,6 @@
 .map-plan[data-dragging] .map-dot.ui-button { cursor: grabbing; }
 
 .map-view-switch { flex: none; }
-.map-view-switch .ui-segmented-item { flex: none; }
 
 @media (max-width: 760px) {
   .map-bar { flex-direction: column; align-items: stretch; }

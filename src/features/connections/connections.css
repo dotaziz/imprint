@@ -8,7 +8,7 @@
 .waiting > .prompt-card { flex-basis: 100%; }
 .box-margin .prompt-card { grid-template-columns: minmax(0, 1fr); }
 
-.prompt-receipt { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--imprint-space-2); padding: 2px 0 2px var(--imprint-space-3); border-left: 2px solid var(--imprint-border); color: var(--imprint-muted); font-size: var(--imprint-text-sm); }
+.prompt-receipt { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--imprint-space-2); color: var(--imprint-muted); font-size: var(--imprint-text-sm); }
 .prompt-receipt > svg { flex: none; }
 .prompt-receipt[data-status="confirmed"] > svg { color: var(--imprint-success); }
 .prompt-receipt[data-status="dismissed"] .prompt-receipt-text { text-decoration: line-through; text-decoration-color: var(--imprint-control-border); }

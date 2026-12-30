@@ -82,13 +82,15 @@
   --imprint-text-lg: 1rem;
   --imprint-text-xl: 1.25rem;
   --imprint-text-2xl: 1.55rem;
-  --imprint-text-3xl: clamp(2rem, 3vw, 3rem);
+  --imprint-text-3xl: 1.875rem;
   --imprint-text-reading: 1.0625rem;
   --imprint-leading-tight: 1.2;
   --imprint-leading-ui: 1.45;
   --imprint-leading-reading: 1.65;
   --imprint-measure: 68ch;
   --imprint-page-width: 880px;
+  /** Every page's left and right edge: its column centred, never closer than the gutter. */
+  --imprint-page-inset: max(clamp(20px, 5vw, 72px), calc((100% - var(--imprint-page-width)) / 2));
   --imprint-conversation-width: 720px;
   --imprint-tracking-tight: -0.01em;
   --imprint-weight-light: 300;

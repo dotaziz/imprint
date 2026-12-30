@@ -29,7 +29,7 @@ import { StatusBarComponent } from '../features/notifications/status-bar.compone
 
 type ShellView = {
   id: string; label: string; icon: LucideIconInput; to?: string; run?: () => void;
-  current?: boolean; dot?: boolean; count?: number; keys?: readonly string[];
+  current?: boolean; dot?: boolean; keys?: readonly string[];
 };
 type TabIcon = { kind: 'file' | 'puzzle' | 'house' | 'inbox' } | { kind: 'tint'; tint: CourseTint } | null;
 
@@ -91,7 +91,7 @@ export class AppShellComponent {
     return [
       { id: 'search', label: 'Search', icon: LucideSearch, run: () => this.search.emit(), keys: ['mod', 'k'] },
       { id: 'home', label: 'Home', icon: LucideHouse, to: '/', current: view === 'home', dot: this.waiting() },
-      { id: 'review', label: 'Review', icon: LucideClipboardCheck, to: '/review', current: view === 'review', count: this.dueCount() },
+      { id: 'review', label: 'Review', icon: LucideClipboardCheck, to: '/review', current: view === 'review', dot: this.dueCount() > 0 },
       ...(this.showMap() ? [{ id: 'map', label: 'Map', icon: LucideWaypoints, to: '/map', current: view === 'map' }] : []),
     ];
   });
@@ -190,7 +190,7 @@ export class AppShellComponent {
   }
 
   protected accessibleName(item: ShellView) {
-    return item.label + (item.count ? `, ${item.count} due` : '') + (item.dot ? ', something is waiting' : '');
+    return item.label + (item.dot ? (item.id === 'review' ? ', questions ready' : ', something is waiting') : '');
   }
 
   protected runView(item: ShellView) {

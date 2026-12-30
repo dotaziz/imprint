@@ -1,7 +1,5 @@
-import { computed, effect, signal, untracked, type Signal } from '@angular/core';
+import { computed, effect, untracked, type Signal } from '@angular/core';
 import type { LibraryDocument, LibraryMark } from '../../../shared/library';
-import { errorText } from '../../lib/api';
-import { practiceApi } from '../practice/practice-api';
 
 const count = new Intl.NumberFormat();
 const shortDate = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' });
@@ -50,18 +48,6 @@ export const coverUrl = (document: LibraryDocument) => document.format === 'pdf'
 export function currentDocument(documents: LibraryDocument[], marksOf: (id: string) => LibraryMark[] | undefined) {
   return documents.filter(document => document.status === 'ready').reduce<LibraryDocument | undefined>((best, document) =>
     !best || lastOpened(document, marksOf(document.id)) > lastOpened(best, marksOf(best.id)) ? document : best, undefined);
-}
-
-/** useDueByDocument: questions due today per resource, from the review list. Fetches once per call. */
-export function injectDueByDocument(): { due: Signal<Map<string, number>>; error: Signal<string> } {
-  const due = signal<Map<string, number>>(new Map());
-  const error = signal('');
-  practiceApi.ideas().then(({ ideas }) => {
-    const counts = new Map<string, number>();
-    for (const idea of ideas) if (idea.state === 'due' && idea.documentId) counts.set(idea.documentId, (counts.get(idea.documentId) ?? 0) + 1);
-    due.set(counts);
-  }, failure => error.set(errorText(failure)));
-  return { due: due.asReadonly(), error: error.asReadonly() };
 }
 
 const seenKey = (id: string) => 'imprint:reading-seen:' + id;

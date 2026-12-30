@@ -1,7 +1,9 @@
 <header appPageHeader [title]="'Map'"></header>
 @if (rooms().length > 0) {
   <div class="map-bar">
-    <app-ui-segmented-control class="map-view-switch" ariaLabel="View" [value]="mode()" (valueChange)="setMode($event)" [options]="modes" />
+    <app-ui-tabs class="map-view-switch" [value]="mode()" (valueChange)="setMode($any($event))">
+      <app-ui-tabs-list ariaLabel="View">@for (item of modes; track item.value) { <button appUiTab [value]="item.value">{{ item.label }}</button> }</app-ui-tabs-list>
+    </app-ui-tabs>
     <div class="map-filters">
       <app-ui-select ariaLabel="Area or workspace" [value]="scopeValue()" (valueChange)="setScope($event)" [groups]="scopeGroups()" />
       @if (!outlined() && tags().length > 0) {
@@ -59,7 +61,7 @@
                 <li><a [appLink]="target(idea, group.path)" class="map-list-idea"><i class="map-glyph" [attr.data-state]="idea.state" aria-hidden="true"></i>{{ ideaLabel(idea) }}</a></li>
               }
               @if (group.due > 0) {
-                <li><a [appLink]="duePath(entry.room)" class="map-list-idea"><i class="map-glyph" data-state="due" aria-hidden="true"></i>{{ group.due }} due</a></li>
+                <li><a [appLink]="duePath(entry.room)" class="map-list-idea"><i class="map-glyph" data-state="due" aria-hidden="true"></i>Questions ready</a></li>
               }
             </ul>
           </div>
@@ -73,7 +75,7 @@
       <section appUiCard class="map-room" [tint]="room.tint" [attr.aria-label]="room.title">
         <header class="map-room-head">
           <a [appLink]="roomPath(room)" class="map-room-title">@if (room.tint) { <span appUiCourseDot [tint]="room.tint"></span> }{{ room.title }}</a>
-          @if (room.due > 0) { <a [appLink]="duePath(room)" class="map-room-due">{{ room.due }} due</a> }
+          @if (room.due > 0) { <a [appLink]="duePath(room)" class="map-room-due">Questions ready</a> }
         </header>
         <div class="map-room-floor">
           @for (workspace of room.workspaces; track workspace.id) {

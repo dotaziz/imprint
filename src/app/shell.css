@@ -33,7 +33,6 @@
 .rail-row:focus-visible, .explorer-row:focus-visible, .explorer-new:focus-visible, .rail-brand:focus-visible, .bottombar-item:focus-visible, .strip-item:focus-visible { outline: var(--imprint-focus-outline); outline-offset: -2px; }
 
 /* A count is a quiet number; only the dot for something waiting takes a colour. */
-.shell-count { flex: none; margin-left: auto; color: var(--imprint-sidebar-muted); font-size: var(--imprint-text-sm); font-variant-numeric: tabular-nums; }
 .shell-dot { flex: none; width: 7px; height: 7px; margin: 0 5px 0 auto; border-radius: var(--imprint-radius-full); background: var(--imprint-accent); }
 
 .explorer { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; padding: var(--imprint-space-3) var(--imprint-space-2) var(--imprint-space-4); }
@@ -64,7 +63,6 @@
 .app-shell .strip-item { position: relative; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: var(--imprint-radius-control); background: transparent; color: var(--imprint-sidebar-muted); cursor: pointer; }
 .strip-item:hover { background: color-mix(in srgb, var(--imprint-sidebar-active) 60%, transparent); color: var(--imprint-sidebar-text); }
 .strip-item[aria-current="page"] { background: var(--imprint-sidebar-active); color: var(--imprint-sidebar-text); }
-.strip-item .shell-count { position: absolute; top: 0; right: -3px; min-width: 16px; margin: 0; padding: 0 3px; border-radius: var(--imprint-radius-full); background: var(--imprint-sidebar); color: var(--imprint-sidebar-text); font-size: var(--imprint-text-2xs); font-weight: var(--imprint-weight-strong); line-height: 16px; text-align: center; }
 .strip-item .shell-dot { position: absolute; top: 6px; right: 6px; margin: 0; box-shadow: 0 0 0 2px var(--imprint-sidebar); }
 .strip-end { margin-top: auto; }
 
@@ -109,7 +107,6 @@
 .app-shell .bottombar-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; margin: var(--imprint-space-1) 2px; padding: 0; border: 0; border-radius: var(--imprint-radius-control); background: transparent; color: var(--imprint-sidebar-muted); font: inherit; text-decoration: none; cursor: pointer; }
 .bottombar-item[aria-current="page"] { background: var(--imprint-sidebar-active); color: var(--imprint-sidebar-text); }
 .bottombar-icon { position: relative; display: grid; place-items: center; height: 22px; }
-.bottombar-icon .shell-count { position: absolute; top: -4px; left: calc(100% + 1px); margin: 0; color: var(--imprint-sidebar-text); font-size: var(--imprint-text-2xs); font-weight: var(--imprint-weight-strong); }
 .bottombar-icon .shell-dot { position: absolute; top: -1px; right: -5px; margin: 0; box-shadow: 0 0 0 2px var(--imprint-sidebar); }
 .bottombar-label { font-size: var(--imprint-text-2xs); font-weight: var(--imprint-weight-medium); }
 

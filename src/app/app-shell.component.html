@@ -1,6 +1,5 @@
 <ng-template #marker let-item>
-  @if (item.count) { <span class="shell-count" aria-hidden="true">{{ item.count > 99 ? '99+' : item.count }}</span> }
-  @else if (item.dot) { <i class="shell-dot" aria-hidden="true"></i> }
+  @if (item.dot) { <i class="shell-dot" aria-hidden="true"></i> }
 </ng-template>
 
 <ng-template #viewIcon let-item let-size="size">

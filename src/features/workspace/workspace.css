@@ -7,13 +7,13 @@ as-split.desk-panels.as-transition { transition: grid-template var(--imprint-dur
 .desk-center[hidden], .desk-thread[hidden] { display: none; }
 .desk-center > .library-reader { height: 100%; }
 .desk-thread { display: flex; flex-direction: column; border-radius: 0 var(--imprint-radius-surface) var(--imprint-radius-surface) 0; background: var(--imprint-surface); }
-.desk-thread > .box { --box-paper: var(--imprint-surface); flex: 1; }
+.desk-thread .box { --box-paper: var(--imprint-surface); flex: 1; }
 .desk-thread-bar { padding: var(--imprint-space-3) var(--imprint-space-4) 0; }
 .desk-switch.ui-segmented-control { display: flex; width: 100%; }
 .desk-switch .ui-segmented-item { flex: 1; }
 .desk-switch[data-waiting] .ui-segmented-item:last-child .ui-segmented-label::after { content: ''; display: inline-block; width: 6px; height: 6px; margin-left: var(--imprint-space-2); border-radius: var(--imprint-radius-full); background: var(--imprint-accent); vertical-align: middle; }
 
-.page.desk-page { box-sizing: border-box; max-width: none; min-height: 100%; margin: 0; padding: var(--imprint-space-12) max(clamp(20px, 5vw, 72px), calc((100% - var(--imprint-page-width)) / 2)) var(--imprint-space-16); }
+.page.desk-page { box-sizing: border-box; max-width: none; min-height: 100%; margin: 0; padding: var(--imprint-space-12) var(--imprint-page-inset) var(--imprint-space-16); }
 .page.desk-page[data-dragging] { box-shadow: inset 0 0 0 2px var(--imprint-accent); }
 .desk-page .page-header h1 { font-family: var(--imprint-font-reading); font-size: var(--imprint-text-3xl); font-weight: var(--imprint-weight-medium); letter-spacing: var(--imprint-tracking-tight); line-height: var(--imprint-leading-tight); overflow-wrap: break-word; }
 
@@ -72,6 +72,8 @@ a.place-due:focus-visible { outline: var(--imprint-focus-outline); outline-offse
 }
 
 .workspace-settings .settings-groups { gap: var(--imprint-space-6); }
+.workspace-settings .settings-row-label { flex: none; }
+.workspace-settings .ui-segmented-item { flex: 1 1 auto; }
 .workspace-settings .settings-field { max-width: none; }
 .workspace-settings .settings-row { flex-direction: column; align-items: stretch; gap: var(--imprint-space-2); max-width: none; min-height: 0; }
 .workspace-settings .settings-row .ui-input[type="number"] { width: 160px; }

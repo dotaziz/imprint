@@ -26,20 +26,20 @@ const overlayOpen = () => !!document.querySelector('[role="dialog"], [role="aler
   template: `<div class="capture-actions">
     <div appUiToolbar class="capture-tools" [attr.aria-label]="label()">
       <button appUiToolbarButton [appUiTooltip]="shortcuts() ? photoTip : null" [attr.aria-keyshortcuts]="keys('photo')" [disabled]="blocked()"
-        [attr.aria-pressed]="capture().camera()" (click)="toggleCamera()"><svg lucideCamera [size]="16" />Photo</button>
+        [attr.aria-pressed]="capture().camera()" (click)="toggleCamera()"><svg lucideCamera [size]="16" /><span class="capture-label">Photo</span></button>
       <ng-template #photoTip>Photo<app-ui-shortcut [keys]="tools.photo" /></ng-template>
       <button appUiToolbarButton [appUiTooltip]="shortcuts() ? uploadTip : null" [attr.aria-keyshortcuts]="keys('upload')" [disabled]="blocked()"
-        (click)="chooseFile()"><svg lucideImagePlus [size]="16" />Upload</button>
+        (click)="chooseFile()"><svg lucideImagePlus [size]="16" /><span class="capture-label">Upload</span></button>
       <ng-template #uploadTip>Upload<app-ui-shortcut [keys]="tools.upload" /></ng-template>
       @if (voice()) {
         <button appUiToolbarButton [appUiTooltip]="shortcuts() ? voiceTip : null" [attr.aria-keyshortcuts]="keys('voice')" [attr.aria-pressed]="listening()"
           [disabled]="capture().voice.busy() || (disabled() && !listening())" (click)="toggleVoice()">
-          @if (listening()) { <svg lucideSquare [size]="14" />Stop } @else { <svg lucideMic [size]="16" />Voice }
+          @if (listening()) { <svg lucideSquare [size]="14" /><span class="capture-label">Stop</span> } @else { <svg lucideMic [size]="16" /><span class="capture-label">Voice</span> }
         </button>
         <ng-template #voiceTip>{{ listening() ? 'Stop' : 'Voice' }}<app-ui-shortcut [keys]="tools.voice" /></ng-template>
       }
       @if (canStartTyping()) {
-        <button appUiToolbarButton [appUiTooltip]="shortcuts() ? typeTip : null" [attr.aria-keyshortcuts]="keys('type')" (click)="capture().startTyping()"><svg lucideKeyboard [size]="16" />Type</button>
+        <button appUiToolbarButton [appUiTooltip]="shortcuts() ? typeTip : null" [attr.aria-keyshortcuts]="keys('type')" (click)="capture().startTyping()"><svg lucideKeyboard [size]="16" /><span class="capture-label">Type</span></button>
         <ng-template #typeTip>Type<app-ui-shortcut [keys]="tools.type" /></ng-template>
       }
     </div>

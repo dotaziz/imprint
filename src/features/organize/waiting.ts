@@ -14,7 +14,8 @@ export function waitingItems(data: LibraryView | null, prompts: Record<string, P
   return [
     ...offers.filter(offer => offer.kind === 'recall').map(offer => ({ kind: 'offer' as const, offer })),
     ...due.slice(0, 1).map(course => ({ kind: 'due' as const, course })),
-    ...asks.map(ask => ({ kind: 'time' as const, ask })),
+    // One at a time: a new library would otherwise fill Home with the same question.
+    ...asks.slice(0, 1).map(ask => ({ kind: 'time' as const, ask })),
     ...offers.filter(offer => offer.kind === 'weekly').map(offer => ({ kind: 'offer' as const, offer })),
     ...sketches.map(sketch => ({ kind: 'sketch' as const, sketch })),
     ...proposals.map(proposal => ({ kind: 'organize' as const, proposal })),

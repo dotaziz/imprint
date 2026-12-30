@@ -154,7 +154,10 @@ export class MainConversationComponent {
     const greeting = first && isGreeting(first) && !data.messages.some(message => message.role === 'user') ? first.id : '';
     const range = this.range(), workspaceId = this.workspaceId();
     const inRange = (message: MainMessage) => !range || (shownAt(message) >= range.from && (!range.to || shownAt(message) < range.to));
-    return data.messages.filter(message => message.id !== greeting && message.workspaceId === workspaceId && (!message.proactive || message.deliveredAt) && inRange(message));
+    // On Home, check-ins sent and reviews finished on earlier days are over: the answers are in each workspace's History.
+    const settled = (message: MainMessage) => !workspaceId && !range?.to && message.id !== this.targetMessageId()
+      && !!(message.checkInId || message.reviewSessionId) && dayKey(shownAt(message)) !== dayKey(new Date().toISOString());
+    return data.messages.filter(message => message.id !== greeting && message.workspaceId === workspaceId && (!message.proactive || message.deliveredAt) && inRange(message) && !settled(message));
   });
   protected readonly scopedPending = computed(() => {
     const data = this.learning.data();

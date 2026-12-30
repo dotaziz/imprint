@@ -1,5 +1,4 @@
-.page.settings-page { max-width: none; padding: var(--imprint-space-12) clamp(var(--imprint-space-5), 5vw, 72px) var(--imprint-space-16); }
-.settings-page > * { max-width: var(--imprint-page-width); margin-inline: auto; }
+.page.settings-page { max-width: none; padding: var(--imprint-space-12) var(--imprint-page-inset) var(--imprint-space-16); }
 .settings-layout { display: grid; grid-template-columns: 184px minmax(0, 1fr); gap: var(--imprint-space-10); align-items: start; }
 
 .settings-index { position: sticky; top: var(--imprint-space-6); display: grid; gap: 2px; }

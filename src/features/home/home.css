@@ -1,6 +1,6 @@
 .home-page { position: relative; }
 .home-bar { flex: none; display: flex; justify-content: space-between; align-items: center; gap: var(--imprint-space-3); padding: var(--imprint-space-3) var(--imprint-space-3) 0; }
-.home-page > .home-bar + .box { padding-top: var(--imprint-space-2); }
+.home-page .home-bar ~ * .box, .home-page > .home-bar + .box { padding-top: var(--imprint-space-2); }
 .home-bar .ui-button { color: var(--imprint-muted); }
 .home-bar .ui-button:hover, .home-bar .ui-button[data-popup-open] { color: var(--imprint-text); }
 .home-history-trigger.ui-button { max-width: min(360px, 50vw); gap: var(--imprint-space-1); font-weight: var(--imprint-weight-regular); }

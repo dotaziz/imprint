@@ -43,7 +43,7 @@ function storedExpanded(): Set<string> | null {
         <a [appLink]="row.href" variant="plain" role="treeitem" [attr.data-key]="row.key" class="explorer-row"
           [attr.aria-level]="row.level" [attr.aria-expanded]="row.expandable ? expanded().has(row.key) : null" [attr.aria-selected]="row.key === selected()"
           [attr.aria-current]="row.key === selected() ? 'page' : null" [attr.tabindex]="row.key === tabStop() ? 0 : -1"
-          [attr.aria-label]="row.count ? row.label + ', ' + row.count + ' ' + (row.key === 'unsorted' ? 'waiting' : 'due') : null"
+          [attr.aria-label]="row.count ? row.label + ', ' + row.count + ' waiting' : null"
           [style.--level]="row.level"
           (focus)="focused.set(row.key)" (click)="rowClick($event, row)" (auxclick)="auxClick($event, row)">
           <span class="explorer-twisty" aria-hidden="true" [attr.data-open]="expanded().has(row.key) || null" (click)="twisty($event, row)">
@@ -87,7 +87,7 @@ export class ExplorerComponent {
       const own = workspaces.filter(workspace => workspace.areaId === area.id).sort((a, b) => a.order - b.order);
       rows.push({ key: 'a:' + area.id, level: 1, label: area.title, href: areaPath(area.id), expandable: own.length > 0, area });
       for (const workspace of own) rows.push({ key: 'w:' + workspace.id, parent: 'a:' + area.id, level: 2, label: workspace.title,
-        href: workspacePath(workspace.id), expandable: false, area, count: area.paused ? 0 : workspace.dueCount });
+        href: workspacePath(workspace.id), expandable: false, area });
     }
     const unsorted = unsortedCount(this.library());
     if (unsorted) rows.push({ key: 'unsorted', level: 1, label: 'Unsorted', href: unsortedPath, expandable: false, count: unsorted });

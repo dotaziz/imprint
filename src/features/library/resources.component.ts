@@ -31,7 +31,7 @@ function recallLink(library: LibraryStore, document: LibraryDocument) {
   return { label, path: recallPath(document.courseId ?? UNSORTED_AREA_ID, pending.id) };
 }
 
-/** Meta: progress, sections read, due questions and when it was last opened. */
+/** Meta: progress, sections read, and when it was last opened. */
 function meta(document: LibraryDocument, marks: LibraryMark[] | undefined) {
   return { sections: sectionsRead(marks), opened: dayLabel(lastOpened(document, marks)) };
 }
@@ -118,7 +118,7 @@ export class ResourceMenuComponent {
 
 @Component({
   selector: 'article[appCurrentResource]',
-  imports: [AppLinkComponent, CoverComponent, UiReadingLineComponent, ResourceMenuComponent, NameDialogComponent, DeleteDialogComponent],
+  imports: [AppLinkComponent, CoverComponent, UiButtonComponent, UiReadingLineComponent, ResourceMenuComponent, NameDialogComponent, DeleteDialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'resource-current', 'aria-labelledby': 'resource-current-title' },
   template: `<a [appLink]="path()" class="resource-current-cover" tabindex="-1" aria-hidden="true"><span appCover [document]="document()" large></span></a>
@@ -147,7 +147,6 @@ export class ResourceMenuComponent {
 })
 export class CurrentResourceComponent {
   readonly document = input.required<LibraryDocument>();
-  readonly due = input(0);
   readonly move = output<LibraryDocument>();
   private readonly library = inject(LibraryStore);
   private readonly toasts = inject(ToastStore);
@@ -245,7 +244,6 @@ export class CurrentResourceComponent {
 export class ResourceRowComponent {
   readonly row = input.required<Row>();
   readonly tray = input(false, { transform: booleanAttribute });
-  readonly due = input(0);
   readonly move = output<LibraryDocument>();
   private readonly library = inject(LibraryStore);
   protected readonly renaming = signal(false);
@@ -290,7 +288,7 @@ export class ResourceRowComponent {
 }
 
 /**
- * Resources: `<app-resources [workspaceId]="id" [picker]="picker" (move)="…" [due]="due"> <x slot="empty" /> </app-resources>`;
+ * Resources: `<app-resources [workspaceId]="id" [picker]="picker" (move)="…"> <x slot="empty" /> </app-resources>`;
  * the projected `[slot=empty]` replaces the default "Add a book or notes" button.
  * A workspace shows its current resource first, then the rest; Unsorted (no workspaceId) is a tray where each resource waits for a place.
  */
@@ -306,7 +304,7 @@ export class ResourceRowComponent {
         @if (current()) { <h2 id="resources-more" class="workspace-section-heading">Also here</h2> }
         <div appUiCard><ul class="resource-list">
           @for (row of rows(); track row.id) {
-            <li appResourceRow [row]="row" [tray]="tray()" [due]="due()?.get(row.id) ?? 0" (move)="move.emit($event)"></li>
+            <li appResourceRow [row]="row" [tray]="tray()" (move)="move.emit($event)"></li>
           }
         </ul></div>
       </section>

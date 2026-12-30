@@ -58,6 +58,11 @@
 
 /* The same capture in a message box (ComposerCapture.tsx) */
 .composer-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--imprint-space-1); min-width: 0; margin-right: auto; }
+.composer-surface { container: composer / inline-size; }
+/* In a narrow box the tools stay on one line with the send button, as icons that keep their names for screen readers. */
+@container composer (max-width: 340px) {
+  .composer-tools .capture-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 .composer-camera { margin: var(--imprint-space-1) var(--imprint-space-1) var(--imprint-space-2); }
 .composer-camera .photo-capture-view { height: min(320px, 40dvh); margin-top: 0; }
 .passage-chat .composer-camera .photo-capture-view { height: 180px; }

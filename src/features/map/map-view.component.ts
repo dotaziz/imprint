@@ -12,7 +12,7 @@ import { UiCourseDotDirective } from '../../components/ui/badge.component';
 import { UiCardDirective } from '../../components/ui/card.directive';
 import { UiEmptyStateComponent } from '../../components/ui/empty-state.component';
 import { UiImprintLoaderComponent } from '../../components/ui/imprint-mark.component';
-import { UiSegmentedControlComponent, type SegmentedOption } from '../../components/ui/segmented-control.component';
+import { UI_TABS } from '../../components/ui/tabs.component';
 import { UiSelectComponent, type SelectGroup, type SelectOption } from '../../components/ui/select.component';
 import { UiTooltipDirective } from '../../components/ui/tooltip.directive';
 import { ConnectDialogComponent, type Idea } from '../connections/connect-dialog.component';
@@ -31,7 +31,7 @@ const periods: (SelectOption & { value: Period; none: string })[] = [
   { value: 'all', label: 'All time', none: 'No learnings yet' }, { value: 'month', label: 'This month', none: 'None this month' }, { value: 'week', label: 'This week', none: 'None this week' },
 ];
 type MapMode = 'plan' | 'list' | 'outline';
-const modes: SegmentedOption<MapMode>[] = [{ value: 'plan', label: 'Plan' }, { value: 'list', label: 'List' }, { value: 'outline', label: 'Outline' }];
+const modes: { value: MapMode; label: string }[] = [{ value: 'plan', label: 'Plan' }, { value: 'list', label: 'List' }, { value: 'outline', label: 'Outline' }];
 
 const key: { state: IdeaState; label: string }[] = [
   { state: 'remembered', label: 'Remembered' }, { state: 'learned', label: 'Not yet recalled' }, { state: 'due', label: 'Due' },
@@ -53,7 +53,7 @@ type ListGroup = { id: string; title: string; path: string; ideas: MapIdea[]; du
   selector: 'section[appMapView]',
   imports: [
     NgTemplateOutlet, AppLinkComponent, PageHeaderComponent, UiAlertComponent, UiCourseDotDirective, UiCardDirective, UiEmptyStateComponent, UiImprintLoaderComponent,
-    UiSegmentedControlComponent, UiSelectComponent, UiTooltipDirective, ConnectDialogComponent, OutlineMapComponent, MapLinksComponent,
+    ...UI_TABS, UiSelectComponent, UiTooltipDirective, ConnectDialogComponent, OutlineMapComponent, MapLinksComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'page map-page' },

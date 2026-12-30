@@ -34,7 +34,7 @@
 .organize-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--imprint-space-1); }
 .organize-card > .ui-alert { grid-column: 1 / -1; }
 
-.organize-receipt { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--imprint-space-2); padding: 2px 0 2px var(--imprint-space-3); border-left: 2px solid var(--tint-border, var(--imprint-border)); color: var(--imprint-muted); font-size: var(--imprint-text-sm); }
+.organize-receipt { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--imprint-space-2); color: var(--imprint-muted); font-size: var(--imprint-text-sm); }
 .organize-receipt > svg { flex: none; }
 .organize-receipt[data-status="accepted"] > svg { color: var(--tint-ink, var(--imprint-success)); }
 .organize-receipt-text { min-width: 0; }

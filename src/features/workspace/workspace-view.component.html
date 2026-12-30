@@ -5,7 +5,7 @@
       <nav appUiBreadcrumb slot="lead" [items]="breadcrumb()"></nav>
       <span slot="title" class="place-title">
         <app-inline-text [value]="workspace().title" label="Rename workspace" required [maxLength]="160" [save]="saveTitle" (error)="editError.set($event)" />
-        @if (workspace().dueCount > 0) { <a [appLink]="practicePath(area().id)" class="place-due">{{ workspace().dueCount }} due</a> }
+        @if (workspace().dueCount > 0) { <a [appLink]="practicePath(area().id)" class="place-due">Questions ready</a> }
       </span>
       @if (hasContent() || workspace().goal) {
         <app-inline-text slot="sub" [value]="workspace().goal ?? ''" label="Edit goal" empty="Add a goal" multiline [maxLength]="2000" className="place-goal"
@@ -33,7 +33,7 @@
       <app-history [workspaceId]="workspace().id" />
     } @else {
       <div class="workspace-overview">
-        <app-resources [workspaceId]="workspace().id" [picker]="picker" [due]="due()" (move)="moving.set($event)">
+        <app-resources [workspaceId]="workspace().id" [picker]="picker" (move)="moving.set($event)">
           <app-start-card slot="empty" [hasGoal]="!!workspace().goal" [picker]="picker" [saveGoal]="saveGoal" />
         </app-resources>
         <app-plugin-notes [workspaceId]="workspace().id" />

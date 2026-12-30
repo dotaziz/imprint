@@ -31,7 +31,7 @@ import { DeskComponent } from './desk.component';
 import { HistoryComponent } from './history.component';
 import { InlineTextComponent } from './inline-text.component';
 import { areaTitle, ideaPlace } from './places';
-import { currentDocument, injectDueByDocument } from './progress';
+import { currentDocument } from './progress';
 import { StartCardComponent } from './start-card.component';
 import { WorkspaceSettingsComponent } from './workspace-settings.component';
 
@@ -59,7 +59,6 @@ export class WorkspaceViewComponent {
   protected readonly editError = signal('');
   protected readonly moving = signal<LibraryDocument | null>(null);
   protected readonly picker = injectDocumentPicker(() => this.workspace().id);
-  protected readonly due = injectDueByDocument().due;
   protected readonly tint = computed(() => courseTint(this.area()));
   protected readonly documents = computed(() => this.library.data()?.documents.filter(document => document.workspaceId === this.workspace().id) ?? []);
   protected readonly allDocuments = computed(() => this.library.data()?.documents ?? []);
