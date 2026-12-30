@@ -50,7 +50,7 @@ function memoryStore() {
     readRevisions: () => [], readRevisionFile: () => null, readAnnotations: () => [],
     readLearnings: filter => structuredClone(state.learnings.filter(l => (!filter?.id || l.id === filter.id) && (!filter?.documentId || l.documentId === filter.documentId) && (!filter?.markId || l.markId === filter.markId)
       && (!filter?.workspaceId || l.workspaceId === filter.workspaceId) && (!filter?.courseId || l.courseId === filter.courseId))),
-    readItems: () => [], readAttempts: () => [], readSession: () => null, readFreeRecall: () => null, readFreeRecalls: () => [], readSnapshot: () => null, readWeekly: () => null,
+    readItems: () => [], readItemsById: () => [], readAttempts: () => [], readSession: () => null, readFreeRecall: () => null, readFreeRecalls: () => [], readSnapshot: () => null, readWeekly: () => null,
     update: work => {
       const backup = { ...state, courses: structuredClone(state.courses), workspaces: structuredClone(state.workspaces), proposals: structuredClone(state.proposals), documents: structuredClone(state.documents), marks: structuredClone(state.marks), pages: new Map(state.pages), files: new Map(state.files), concepts: structuredClone(state.concepts), learnings: structuredClone(state.learnings), numbers: new Map(state.numbers) };
       try { return work(tx); } catch (error) { state = backup; throw error; }

@@ -749,10 +749,14 @@ export class StateStore {
         where.push(` AND ${column} ${operator} ?`);
         params.push(value);
       }
+      if (filter.ids) { where.push(' AND id IN (SELECT value FROM json_each(?))'); params.push(JSON.stringify(filter.ids)); }
       return this.payloads<PracticeConcept>(`SELECT payload FROM practice_concepts WHERE learner_id = ?${where.join('')} ORDER BY rowid`, ...params);
     }),
     readItems: conceptIds => this.reading(() => conceptIds.length
       ? this.payloads<PracticeItem>('SELECT payload FROM practice_items WHERE learner_id = ? AND concept_id IN (SELECT value FROM json_each(?)) ORDER BY rowid', JSON.stringify(conceptIds))
+      : []),
+    readItemsById: ids => this.reading(() => ids.length
+      ? this.payloads<PracticeItem>('SELECT payload FROM practice_items WHERE learner_id = ? AND id IN (SELECT value FROM json_each(?)) ORDER BY rowid', JSON.stringify(ids))
       : []),
     readAttempts: filter => this.reading(() => {
       const where: string[] = [];

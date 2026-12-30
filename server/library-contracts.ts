@@ -19,8 +19,9 @@ export interface LibraryStore {
   readAnnotations(documentId: string): DocumentAnnotation[];
   /** Oldest first. */
   readLearnings(filter?: { id?: string; documentId?: string; workspaceId?: string; courseId?: string; markId?: string }): Learning[];
-  readConcepts(filter?: { courseId?: string; dueOnOrBefore?: string; status?: PracticeConcept['status']; markId?: string; documentId?: string }): PracticeConcept[];
+  readConcepts(filter?: { ids?: string[]; courseId?: string; dueOnOrBefore?: string; status?: PracticeConcept['status']; markId?: string; documentId?: string }): PracticeConcept[];
   readItems(conceptIds: string[]): PracticeItem[];
+  readItemsById(ids: string[]): PracticeItem[];
   readAttempts(filter: { ids?: string[]; conceptId?: string; itemId?: string; sinceDay?: string }): PracticeAttempt[];
   readSession(id: string): SessionPlan | null;
   readFreeRecall(id: string): FreeRecall | null;

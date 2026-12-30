@@ -45,9 +45,10 @@ class FakeStore implements LibraryStore {
   readRevisions() { return []; }
   readRevisionFile() { return null; }
   readAnnotations() { return []; }
-  readConcepts(f: { courseId?: string; dueOnOrBefore?: string; status?: PracticeConcept['status']; markId?: string } = {}) {
-    return [...this.concepts.values()].filter(c => (!f.courseId || c.courseId === f.courseId) && (!f.status || c.status === f.status) && (!f.markId || c.markId === f.markId) && (!f.dueOnOrBefore || c.schedule.dueDay <= f.dueOnOrBefore)).map(c => structuredClone(c));
+  readConcepts(f: { ids?: string[]; courseId?: string; dueOnOrBefore?: string; status?: PracticeConcept['status']; markId?: string } = {}) {
+    return [...this.concepts.values()].filter(c => (!f.ids || f.ids.includes(c.id)) && (!f.courseId || c.courseId === f.courseId) && (!f.status || c.status === f.status) && (!f.markId || c.markId === f.markId) && (!f.dueOnOrBefore || c.schedule.dueDay <= f.dueOnOrBefore)).map(c => structuredClone(c));
   }
+  readItemsById(ids: string[]) { return [...this.items.values()].filter(i => ids.includes(i.id)).map(i => structuredClone(i)); }
   readItems(ids: string[]) { return [...this.items.values()].filter(i => ids.includes(i.conceptId)).map(i => structuredClone(i)); }
   readAttempts(f: { ids?: string[]; conceptId?: string; itemId?: string; sinceDay?: string }) {
     return [...this.attempts.values()].filter(a => (!f.ids || f.ids.includes(a.id)) && (!f.conceptId || a.conceptId === f.conceptId) && (!f.itemId || a.itemId === f.itemId) && (!f.sinceDay || a.day >= f.sinceDay)).map(a => structuredClone(a));
@@ -182,8 +183,9 @@ test('attempts are idempotent, require an answer, and batch typed grading', asyn
   await service.submitAttempt(attempt(items[7].id, { answerText: undefined, images: [photo] }));
   release();
   await service.settle();
-  assert.deepEqual(ai.gradeCalls.map(c => c.items.length), [1, 5, 1, 1]);
-  assert.equal(ai.gradeCalls[3].items[0].images?.[0], photo);
+  // The photo is graded beside the typed answers instead of after them.
+  assert.deepEqual(ai.gradeCalls.map(c => c.items.length), [1, 1, 5, 1]);
+  assert.equal(ai.gradeCalls[1].items[0].images?.[0], photo);
   const graded = store.readAttempts({});
   assert.equal(graded.filter(a => a.grade === 'right').length, 7);
   const unreadable = graded.find(a => a.snapshotIds.length)!;
@@ -232,6 +234,24 @@ test('disagree re-grades with the argument; overrides replay and never turn blan
   await service.submitAttempt(blank);
   await assert.rejects(service.override(blank.id, { grade: 'right', reason: '' }), (e: unknown) => e instanceof PracticeError && e.status === 400);
   await service.override(blank.id, { grade: 'partial', reason: 'I knew part of it.' });
+});
+
+test('photo answers are graded side by side, at most three at once, and a failed one does not hold up the rest', async () => {
+  const { ai, store, service, attempt } = fixture();
+  const { items } = await service.addGeneratedItems('mark', 'course', 'doc', ['A', 'B', 'C', 'D', 'E'].map(t => generated(t)), Array(5).fill(citation));
+  let running = 0, most = 0;
+  ai.gradeBatch = async input => {
+    most = Math.max(most, ++running);
+    await new Promise(resolve => setTimeout(resolve, 5));
+    running--;
+    if (input.items[0].prompt.includes('A do')) throw new Error('down');
+    return Object.fromEntries(input.items.map(i => [i.attemptId, { evidence: 'readable' as const, grade: 'right' as const, missing: [], oneFix: '', bloomLevel: 'remember' as const, nextLevel: 'understand' as const, restudyQuote: '' }]));
+  };
+  for (const item of items) await service.submitAttempt(attempt(item.id, { answerText: undefined, images: [photo] }));
+  await service.settle();
+  assert.equal(most, 3);
+  assert.deepEqual(store.readAttempts({}).map(a => a.status).sort(), ['complete', 'complete', 'complete', 'complete', 'failed']);
+  assert.equal([...store.concepts.values()].filter(c => c.schedule.reviews === 1).length, 4);
 });
 
 test('failed grading keeps the answer and retries; recover resumes interrupted grading', async () => {

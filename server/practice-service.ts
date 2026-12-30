@@ -76,6 +76,8 @@ const variantBlockRequest = (previous?: BlockSpec) => previous
   ? ` Last time it came with a ${previous.kind} block: pose it through another kind of block that fits the idea, or with none.`
   : ' If a block would show the idea from a new side, attach one.';
 const TYPED_BATCH = 5;
+/** Model calls grading at the same time. Typed and spoken answers share one call; each answer with photos gets its own. */
+const MAX_GRADERS = 3;
 const MAX_DISPUTE_TURNS = 3;
 const MAX_CHECKS = 50;
 const CHECK_FAILED = 'Imprint could not check its working. It will try again.';
@@ -118,8 +120,12 @@ const sheetSchema = z.object({ text: z.string().max(20_000).optional(), images, 
 
 export class PracticeService implements LibraryPractice {
   private tail: Promise<void> = Promise.resolve();
+  /** Grading runs beside the main queue, several answers at once, so a sitting's grades never wait for each other or for other AI work. */
   private gradeQueue = new Set<string>();
   private gradingScheduled = false;
+  private gradeJobs = new Set<Promise<void>>();
+  private gradersBusy = 0;
+  private gradingTyped = false;
   private running = new Set<string>();
   private stopped = false;
   private readonly engine: PracticeEngine;
@@ -162,7 +168,7 @@ export class PracticeService implements LibraryPractice {
   stop() { this.stopped = true; }
   async settle() {
     let tail, checks;
-    do { tail = this.tail; checks = this.checkTail; await Promise.all([tail, checks]); } while (tail !== this.tail || checks !== this.checkTail);
+    do { tail = this.tail; checks = this.checkTail; await Promise.all([tail, checks, ...this.gradeJobs]); } while (tail !== this.tail || checks !== this.checkTail || this.gradeJobs.size);
   }
 
   async recover() {
@@ -403,8 +409,8 @@ export class PracticeService implements LibraryPractice {
   }
 
   private sessionView(plan: SessionPlan): SessionView {
-    const items = new Map(this.store.readItems(this.store.readConcepts().map(c => c.id)).map(i => [i.id, i]));
-    const concepts = new Map(this.store.readConcepts().map(c => [c.id, c]));
+    const items = new Map(this.store.readItemsById(plan.itemIds).map(i => [i.id, i]));
+    const concepts = new Map(this.store.readConcepts({ ids: [...new Set([...items.values()].map(i => i.conceptId))] }).map(c => [c.id, c]));
     const courses = new Map(this.store.readLibrary().courses.map(c => [c.id, c.title]));
     return { ...plan, items: plan.itemIds.flatMap(id => {
       const item = items.get(id); const concept = item && concepts.get(item.conceptId);
@@ -1037,18 +1043,38 @@ export class PracticeService implements LibraryPractice {
     for (const id of ids) this.gradeQueue.add(id);
     if (this.gradingScheduled) return;
     this.gradingScheduled = true;
-    this.enqueue(async () => {
-      this.gradingScheduled = false;
-      const ids = [...this.gradeQueue]; this.gradeQueue.clear();
-      const pending = this.store.readAttempts({ ids }).filter(a => a.status === 'pending');
-      const silent = pending.filter(a => this.silent(a));
-      if (silent.length) this.refold(silent.map(a => ({ ...a, status: 'complete' as const, evidence: 'unreadable' as const, missing: [], oneFix: NOTHING_HEARD })));
-      const attempts = pending.filter(a => !silent.includes(a));
-      const typed = attempts.filter(a => !a.snapshotIds.length);
-      const batches = [...Array(Math.ceil(typed.length / TYPED_BATCH)).keys()].map(i => typed.slice(i * TYPED_BATCH, (i + 1) * TYPED_BATCH));
-      for (const a of attempts.filter(a => a.snapshotIds.length)) batches.push([a]);
-      for (const batch of batches) await this.gradeBatch(batch);
-    });
+    this.gradeJob(async () => { this.gradingScheduled = false; this.startGraders(); });
+  }
+
+  private gradeJob(work: () => Promise<void>) {
+    const job: Promise<void> = Promise.resolve().then(work).catch(() => undefined).finally(() => { this.gradeJobs.delete(job); });
+    this.gradeJobs.add(job);
+  }
+
+  /** Starts as many graders as there is room and work for; each one looks for more work when it finishes. */
+  private startGraders() {
+    if (this.stopped || !this.gradeQueue.size) return;
+    const pending = this.store.readAttempts({ ids: [...this.gradeQueue] }).filter(a => a.status === 'pending');
+    const silent = pending.filter(a => this.silent(a));
+    const typed = pending.filter(a => !silent.includes(a) && !a.snapshotIds.length);
+    const photographed = pending.filter(a => a.snapshotIds.length);
+    this.gradeQueue = new Set([...typed, ...photographed].map(a => a.id));
+    if (silent.length) this.refold(silent.map(a => ({ ...a, status: 'complete' as const, evidence: 'unreadable' as const, missing: [], oneFix: NOTHING_HEARD })));
+    while (this.gradersBusy < MAX_GRADERS) {
+      const typing = !this.gradingTyped && typed.length > 0;
+      const batch = typing ? typed.splice(0, TYPED_BATCH) : photographed.splice(0, 1);
+      if (!batch.length) break;
+      for (const a of batch) this.gradeQueue.delete(a.id);
+      this.gradersBusy++;
+      if (typing) this.gradingTyped = true;
+      this.gradeJob(async () => {
+        try { await this.gradeBatch(batch); } finally {
+          this.gradersBusy--;
+          if (typing) this.gradingTyped = false;
+          this.startGraders();
+        }
+      });
+    }
   }
 
   private async gradeBatch(batch: PracticeAttempt[]) {
@@ -1137,7 +1163,7 @@ export class PracticeService implements LibraryPractice {
     const answered = new Set(attempts.map(a => a.itemId));
     if (!plan.itemIds.every(id => answered.has(id))) return;
     const conceptIds = new Set(attempts.map(a => a.conceptId));
-    const concepts = this.store.readConcepts().filter(c => conceptIds.has(c.id));
+    const concepts = this.store.readConcepts({ ids: [...conceptIds] });
     const courses = new Map(this.store.readLibrary().courses.map(c => [c.id, c.title]));
     const areas = [...new Set(concepts.map(c => c.courseId === UNSORTED_AREA_ID ? 'Unsorted' : courses.get(c.courseId) ?? ''))].filter(Boolean);
     const last = attempts.reduce((a, b) => a.createdAt > b.createdAt ? a : b);
@@ -1159,7 +1185,7 @@ export class PracticeService implements LibraryPractice {
   private withNextDue<T extends PracticeAttempt>(attempts: T[]): (T & { nextDueDay?: string })[] {
     const logs = new Map<string, PracticeAttempt[]>();
     const logOf = (conceptId: string) => logs.get(conceptId) ?? logs.set(conceptId, scoredLog(this.store.readAttempts({ conceptId })).sort(byCreated)).get(conceptId)!;
-    const concepts = new Map(this.store.readConcepts().map(c => [c.id, c]));
+    const concepts = new Map(this.store.readConcepts({ ids: [...new Set(attempts.map(a => a.conceptId))] }).map(c => [c.id, c]));
     const settings = this.scheduleSettings();
     return attempts.map(attempt => {
       const concept = concepts.get(attempt.conceptId);
@@ -1493,17 +1519,17 @@ export class PracticeService implements LibraryPractice {
     return course;
   }
   private concept(id: string) {
-    const concept = this.store.readConcepts().find(c => c.id === id);
+    const concept = this.store.readConcepts({ ids: [id] })[0];
     if (!concept) throw new PracticeError(404, 'Concept not found.');
     return concept;
   }
   private item(id: string) {
-    const item = this.store.readItems(this.store.readConcepts().map(c => c.id)).find(i => i.id === id);
+    const item = this.findItem(id);
     if (!item) throw new PracticeError(404, 'Question not found.');
     return item;
   }
-  private findItem(id: string) {
-    return this.store.readItems(this.store.readConcepts().map(c => c.id)).find(i => i.id === id);
+  private findItem(id: string): PracticeItem | undefined {
+    return this.store.readItemsById([id])[0];
   }
   private attempt(id: string) {
     const attempt = this.store.readAttempts({ ids: [id] })[0];
