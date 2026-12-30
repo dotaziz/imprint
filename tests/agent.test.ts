@@ -8,7 +8,7 @@ import { StateStore } from '../server/state.js';
 import { PracticeService, type GradingSource } from '../server/practice-service.js';
 import { AgentService, type AgentOptions } from '../server/agent-service.js';
 import { AgentStore } from '../server/agent-store.js';
-import { cronTimes, DEFAULT_CHECKIN_CRON, nextReminderAt, notificationText, planCheckIn, variantKey, zonedTime, type PlanInput } from '../server/agent-planner.js';
+import { cronTimes, DEFAULT_CHECKIN_CRON, checkInNotice, nextReminderAt, planCheckIn, variantKey, zonedTime, type PlanInput } from '../server/agent-planner.js';
 import type { GeneratedItem, GradeResult, LibraryAI } from '../server/library-contracts.js';
 import { initialSchedule, localDay } from '../shared/spacing.js';
 import { defaultPreferences, everyDay, type Preferences } from '../shared/preferences.js';
@@ -38,8 +38,9 @@ test('usual times: one batch per time, merged within 30 minutes, one catch-up af
     { send: true, slotAt: eight, itemIds: ['1', '2'], atBreak: true }, 'held for the next break, however long the sitting');
   assert.equal(zonedTime('2026-03-29', 90, 'Europe/London'), at('2026-03-29T01:00:00Z'), 'a skipped time fires at the first minute after it');
   assert.equal(zonedTime('2026-10-25', 90, 'Europe/London'), at('2026-10-25T00:30:00Z'), 'a repeated time fires at its first');
-  assert.equal(notificationText(0), 'Imprint · about 1 min');
-  assert.equal(notificationText(4, ['Cells']), 'Imprint · Cells · about 4 min');
+  assert.deepEqual(checkInNotice(0), { title: 'Questions ready', body: 'About 1 minute.' });
+  assert.deepEqual([['Cells'], ['Cells', 'Tides'], ['Cells', 'Tides', 'Rome']].map(names => checkInNotice(4, names).body),
+    ['About 4 minutes in Cells.', 'About 4 minutes in Cells and Tides.', 'About 4 minutes across 3 workspaces.']);
 });
 
 class FakeAI implements Partial<LibraryAI> {
@@ -112,7 +113,7 @@ test('deliveries: one push at the usual time, never repeated; a partial answer k
       [2, 2, [f.workspaceId], '2026-12-07T10:00:00.000Z', 'desktop', 2]);
     assert.deepEqual(receipts, [[first.id, 'Biology · about 2 min']]);
     const [notice] = f.agent.notifications();
-    assert.deepEqual([notice.title, notice.body], ['Imprint · about 2 min', '']);
+    assert.deepEqual([notice.title, notice.body], ['Questions ready', 'About 2 minutes.']);
     assert.doesNotMatch(JSON.stringify(notice), /Secret|Biology|Cells/);
     assert.deepEqual(f.agent.claim(notice.id), { claimed: true });
     assert.deepEqual(f.agent.notifications(), []);
@@ -148,7 +149,7 @@ test('deliveries: cards with notifications off, a time that falls while reading 
     assert.deepEqual(f.agent.notifications(), []);
     f.advance(hours(23) + minutes(20));
     assert.equal((await f.agent.tick())?.channel, 'desktop');
-    assert.equal(f.agent.notifications()[0].title, 'Imprint · Cells · about 1 min');
+    assert.equal(f.agent.notifications()[0].body, 'About 1 minute in Cells.');
   } finally { await f.close(); }
 });
 

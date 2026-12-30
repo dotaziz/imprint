@@ -2,10 +2,22 @@ import { app, BrowserWindow, Menu, Notification, Tray, nativeImage } from 'elect
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { pauseNotice, resumedNotice } from './notices.mjs';
 
 const NOTIFICATIONS_MS = 30_000;
 const PREFERENCES_MS = 60_000;
-const shown = new Set();
+/** What is on screen, by kind: held so a click still works, and so a newer one replaces it instead of piling up. */
+const shown = new Map();
+
+function show(kind, { title, body }, onClick) {
+  const notification = new Notification({ title, body });
+  const forget = () => { if (shown.get(kind) === notification) shown.delete(kind); };
+  shown.get(kind)?.close();
+  shown.set(kind, notification);
+  notification.on('click', () => { forget(); onClick(); });
+  notification.on('close', forget);
+  notification.show();
+}
 
 async function getJson(url, init) {
   const response = await fetch(url, { ...init, signal: AbortSignal.timeout(5000) });
@@ -13,7 +25,7 @@ async function getJson(url, init) {
   return response.json();
 }
 
-/** Check-ins from the agent: one notification per batch, naming only the area and the count. The first surface to claim a batch shows it. */
+/** Check-ins from the agent: one notification per batch, saying only how long it takes and, if the learner wants, where. The first surface to claim a batch shows it. */
 export function watchCheckIns(origin, open) {
   const poll = async () => {
     if (!Notification.isSupported()) return;
@@ -21,11 +33,7 @@ export function watchCheckIns(origin, open) {
       for (const notice of await getJson(`${origin}/api/agent/notifications`)) {
         const { claimed } = await getJson(`${origin}/api/agent/notifications/${encodeURIComponent(notice.id)}/claim`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
         if (!claimed) continue;
-        const notification = new Notification({ title: notice.title, body: notice.body });
-        shown.add(notification);
-        notification.on('click', () => { shown.delete(notification); open(notice.path); });
-        notification.on('close', () => shown.delete(notification));
-        notification.show();
+        show('check-in', notice, () => open(notice.path));
       }
     } catch (error) {
       console.warn('Imprint check-ins:', error instanceof Error ? error.message : error);
@@ -42,23 +50,16 @@ export function watchCheckIns(origin, open) {
 export function watchAiPause(origin, open, statePath) {
   const read = () => { try { return JSON.parse(readFileSync(statePath, 'utf8')); } catch { return {}; } };
   const save = state => { try { mkdirSync(dirname(statePath), { recursive: true }); writeFileSync(statePath, JSON.stringify(state)); } catch { /* best effort */ } };
-  const notify = (title, body) => {
-    const notification = new Notification({ title, body });
-    shown.add(notification);
-    notification.on('click', () => { shown.delete(notification); open(); });
-    notification.on('close', () => shown.delete(notification));
-    notification.show();
-  };
   const poll = async () => {
     if (!Notification.isSupported()) return;
     try {
       const { pause, resumed } = await getJson(`${origin}/api/ai-pause`);
       const state = read();
       if (pause && state.announced !== pause.id) {
-        notify(pause.kind === 'billing' ? 'Imprint is paused: no active AI plan' : 'Imprint is paused: AI usage limit reached', pause.message);
+        show('ai', pauseNotice(pause), () => open());
         save({ ...state, announced: pause.id });
       } else if (!pause && resumed && state.announced === resumed.pauseId && state.finished !== resumed.pauseId) {
-        notify('Imprint is back', resumed.count ? `Your AI plan is working again. Imprint restarted ${resumed.count === 1 ? '1 saved piece' : `${resumed.count} saved pieces`} of work.` : 'Your AI plan is working again.');
+        show('ai', resumedNotice(resumed.count), () => open());
         save({ ...state, finished: resumed.pauseId });
       }
     } catch (error) {

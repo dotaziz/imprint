@@ -40,7 +40,7 @@ export interface AgentOffer {
 /** Asked once, the first time a workspace without its own usual time has ideas due; open until the learner chooses for it. */
 export interface TimeAsk { workspaceId: string; suggested: string; createdAt: string }
 
-/** A desktop notification never carries question content: "Imprint · about N min", with workspace names only behind their switch. */
+/** A desktop notification never carries question content: "Questions ready", then "About N minutes.", with workspace names only behind their switch. */
 export interface AgentNotification { id: string; title: string; body: string; path: string; createdAt: string }
 
 /** Questions on the next section of a document, asked before it is read and graded for feedback only. */

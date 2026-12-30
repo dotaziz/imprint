@@ -8,7 +8,7 @@ import { defaultPreferences, learningModeFor, type Preferences, type UsualTime }
 import { formSeconds } from '../shared/session-builder.js';
 import { addDays, daysBetween, localDay } from '../shared/spacing.js';
 import { offerKey, type AgentStore } from './agent-store.js';
-import { areasText, localMinutes, nextReminderAt, notificationText, offerTime, planCheckIn, variantKey, weeklyDue, weekOf } from './agent-planner.js';
+import { areasText, checkInNotice, localMinutes, nextReminderAt, offerTime, planCheckIn, variantKey, weeklyDue, weekOf } from './agent-planner.js';
 import type { GeneratedItem, LibraryAI, LibraryStore } from './library-contracts.js';
 import { publicItem, variantId, type PracticeService } from './practice-service.js';
 import { locateQuote } from './quote.js';
@@ -234,7 +234,7 @@ export class AgentService {
     const titles = new Map(this.library.readWorkspaces().map(w => [w.id, w.title]));
     const names = preferences.notificationWorkspace ? (open.workspaceIds ?? []).flatMap(id => titles.get(id) ?? []) : [];
     const path = open.courseIds.length === 1 ? '/review?course=' + encodeURIComponent(open.courseIds[0]) : '/review?start=1';
-    return [{ id: open.id, title: notificationText(open.minutes ?? 1, names), body: '', path, createdAt: open.createdAt }];
+    return [{ id: open.id, ...checkInNotice(open.minutes ?? 1, names), path, createdAt: open.createdAt }];
   }
 
   // Offers

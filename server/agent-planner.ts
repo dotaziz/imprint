@@ -104,9 +104,11 @@ export function planCheckIn(input: PlanInput): PlanDecision {
 
 export const areasText = (areas: string[]) => areas.length === 1 ? areas[0] : areas.length === 2 ? `${areas[0]} and ${areas[1]}` : `${areas.length} areas`;
 
-/** Fixed, plain text: the estimated minutes, and the workspace names only when the learner has turned that on. */
-export function notificationText(minutes: number, workspaces: string[] = []): string {
-  return ['Imprint', ...(workspaces.length ? [areasText(workspaces)] : []), `about ${Math.max(1, minutes)} min`].join(' · ');
+/** Fixed, plain text: how long it takes, and the workspace names only when the learner has turned that on. */
+export function checkInNotice(minutes: number, workspaces: string[] = []): { title: string; body: string } {
+  const time = minutes <= 1 ? 'About 1 minute' : `About ${minutes} minutes`;
+  const where = workspaces.length > 2 ? ` across ${workspaces.length} workspaces` : workspaces.length ? ` in ${workspaces.join(' and ')}` : '';
+  return { title: 'Questions ready', body: `${time}${where}.` };
 }
 
 /** Forms that practise a method: these come back as a new problem of the same type rather than the one already solved (spec §6a). */

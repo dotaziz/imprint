@@ -32,7 +32,7 @@ When due questions reach the learner, through which channels, in what size of si
 
 ### Notifications
 21. Questions arrive as cards in the conversation (always on) and as desktop notifications (on by default), and by email or WhatsApp when the learner opts in (rule 33).
-22. Notification, badge and tray text is "Imprint · about 5 min". The workspace name appears only if the learner turns on that switch. No question, answer, clue, memory aid, grade, source text or other learner content ever appears; the workspace name is the only exception, and only with that switch on.
+22. A notification's title is "Questions ready" and its body "About 5 minutes."; the badge and tray show no more than that. A newer notification replaces the one before it. The workspace name ("About 5 minutes in Biology.") appears only if the learner turns on that switch. No question, answer, clue, memory aid, grade, source text or other learner content ever appears; the workspace name is the only exception, and only with that switch on.
 23. A notification has no reveal or answer action. Opening it goes to the first question.
 24. Notification text is plain and fixed: no streaks, guilt, "you missed", or wording varied to raise opens.
 25. If a device's notification permission is denied or withdrawn, Imprint says so once in the conversation, keeps delivering as cards, and does not ask again unless the learner opens the setting.
