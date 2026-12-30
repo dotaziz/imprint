@@ -89,7 +89,15 @@ export interface LibraryDocument {
   error?: string; position?: ReadingPosition; createdAt: string;
   /** Present once the document has been queued for search indexing. */
   indexStatus?: IndexStatus;
+  /** The web page this was saved from. */
+  sourceUrl?: string;
+  /** PDFs only: how many pages are pictures without text, and how many of those Imprint has read. */
+  scan?: { pages: number; read: number; error?: string };
 }
+
+/** One line read from a scanned page. Its top left corner and size are fractions of the page; angle is its tilt in radians. */
+export interface ScannedLine { text: string; x: number; y: number; width: number; height: number; angle: number }
+export interface ScannedPage { page: number; lines: ScannedLine[] }
 
 export interface QuoteAnchor { exact: string; prefix: string; suffix: string; }
 

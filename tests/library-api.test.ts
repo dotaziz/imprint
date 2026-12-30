@@ -52,7 +52,7 @@ function fakeServices(calls: Call[]) {
     createMark: (_id: string, body: unknown) => { calls.push(['createMark', body]); z.object({ id: z.string() }).strict().parse(body); return mark; },
     undoMark: record('undoMark', undefined), skipMark: record('skipMark', mark), retryMark: record('retryMark', mark),
     createWorkspace: record('createWorkspace', {}), patchWorkspace: record('patchWorkspace', {}), deleteWorkspace: record('deleteWorkspace', undefined),
-    uploadUnsorted: record('uploadUnsorted', doc), uploadToWorkspace: record('uploadToWorkspace', doc), placeDocument: record('placeDocument', doc), renameDocument: record('renameDocument', doc),
+    addLink: record('addLink', doc), uploadUnsorted: record('uploadUnsorted', doc), uploadToWorkspace: record('uploadToWorkspace', doc), placeDocument: record('placeDocument', doc), renameDocument: record('renameDocument', doc),
     revisions: record('revisions', []), revisionFile: record('revisionFile', { data: Buffer.from('%PDF-1.7 synthetic'), mimeType: 'application/pdf', filename: doc.filename }),
     annotations: record('annotations', []), saveRevision: record('saveRevision', {}),
     acceptProposal: record('acceptProposal', {}), changeProposal: record('changeProposal', {}), dismissProposal: record('dismissProposal', {}), undoProposal: record('undoProposal', {}),

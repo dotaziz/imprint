@@ -1,6 +1,6 @@
 import { booleanAttribute, ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { LucideFileText, LucideFolderInput, LucideEllipsis, LucidePencil, LucidePlus, LucideRotateCcw, LucideTrash2 } from '@lucide/angular';
+import { LucideExternalLink, LucideFileText, LucideFolderInput, LucideEllipsis, LucidePencil, LucidePlus, LucideRotateCcw, LucideTrash2 } from '@lucide/angular';
 import { UNSORTED_AREA_ID, type LibraryDocument, type LibraryMark } from '../../../shared/library';
 import { errorText } from '../../lib/api';
 import { displayTitle } from '../../lib/titles';
@@ -84,7 +84,7 @@ export class CoverComponent {
 /** The row/current-resource "More" menu items: rename, move (when offered) and remove. */
 @Component({
   selector: 'app-resource-menu',
-  imports: [UiButtonComponent, ...UI_MENU, LucideEllipsis, LucidePencil, LucideFolderInput, LucideTrash2],
+  imports: [UiButtonComponent, ...UI_MENU, LucideEllipsis, LucideExternalLink, LucidePencil, LucideFolderInput, LucideTrash2],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
   template: `<button appUiButton variant="icon" size="icon" [attr.aria-label]="'More for ' + title()" [appUiMenuTrigger]="menu"><svg lucideEllipsis [size]="16" /></button>
@@ -92,6 +92,7 @@ export class CoverComponent {
       <app-ui-menu side="bottom" align="end">
         <button appUiMenuItem (click)="rename.emit()"><svg lucidePencil [size]="16" />Rename…</button>
         @if (canMove()) { <button appUiMenuItem (click)="move.emit()"><svg lucideFolderInput [size]="16" />Move to…</button> }
+        @if (source(); as source) { <button appUiMenuItem (click)="openSource(source)"><svg lucideExternalLink [size]="16" />Open web page</button> }
         <app-ui-menu-separator />
         <button appUiMenuItem class="resource-menu-danger" (click)="remove.emit()"><svg lucideTrash2 [size]="16" />Remove…</button>
       </app-ui-menu>
@@ -100,6 +101,9 @@ export class CoverComponent {
 export class ResourceMenuComponent {
   readonly title = input.required<string>();
   readonly canMove = input(false, { transform: booleanAttribute });
+  /** The web page this was saved from. */
+  readonly source = input<string>();
+  protected openSource(url: string) { window.open(url, '_blank', 'noopener'); }
   readonly rename = output<void>();
   readonly move = output<void>();
   readonly remove = output<void>();
@@ -117,14 +121,13 @@ export class ResourceMenuComponent {
       <p class="resource-meta">
         <span class="resource-meta-place">{{ progress().text }}</span>
         @if (meta().sections > 0) { <span>{{ meta().sections }} {{ meta().sections === 1 ? 'section' : 'sections' }} read</span> }
-        @if (due() > 0) { <span class="resource-meta-due">{{ due() }} due</span> }
         @if (meta().opened) { <span>{{ meta().opened }}</span> }
       </p>
     </div>
     <div class="resource-current-actions">
       <a [appLink]="path()" variant="primary" size="lg" aria-keyshortcuts="C">{{ progress().started ? 'Continue' : 'Open' }}</a>
       @if (recall(); as recall) { <a [appLink]="recall.path" variant="ghost" size="sm">{{ recall.label }}</a> }
-      <app-resource-menu [title]="title()" canMove (rename)="renaming.set(true)" (move)="move.emit(document())" (remove)="deleting.set(true)" />
+      <app-resource-menu [title]="title()" [source]="document().sourceUrl" canMove (rename)="renaming.set(true)" (move)="move.emit(document())" (remove)="deleting.set(true)" />
     </div>
     <app-name-dialog [(open)]="renaming" heading="Rename" label="Title" [initial]="document().title" action="Save" [submit]="rename" />
     <app-delete-dialog [(open)]="deleting" [title]="title()" [confirm]="remove" />`,
@@ -179,7 +182,6 @@ export class CurrentResourceComponent {
             <span class="resource-meta-place">{{ progress.text }}</span>
             @if (meta(); as meta) {
               @if (meta.sections > 0) { <span>{{ meta.sections }} {{ meta.sections === 1 ? 'section' : 'sections' }} read</span> }
-              @if (due() > 0) { <span class="resource-meta-due">{{ due() }} due</span> }
               @if (meta.opened) { <span>{{ meta.opened }}</span> }
             }
           </p>
@@ -202,7 +204,7 @@ export class CurrentResourceComponent {
         @if (tray() && !uploading()) {
           <button appUiButton variant="outline" size="sm" (click)="move.emit(document)"><svg lucideFolderInput [size]="14" />Move to…</button>
         }
-        <app-resource-menu [title]="title()" [canMove]="!tray()" (rename)="renaming.set(true)" (move)="move.emit(document)" (remove)="deleting.set(true)" />
+        <app-resource-menu [title]="title()" [source]="document.sourceUrl" [canMove]="!tray()" (rename)="renaming.set(true)" (move)="move.emit(document)" (remove)="deleting.set(true)" />
       }
     </div>
     @if (uploading() || extracting()) {
@@ -268,7 +270,7 @@ export class ResourceRowComponent {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'resources' },
   template: `@if (picker().error()) { <div appUiAlert variant="destructive" dismissible (dismiss)="picker().setError('')">{{ picker().error() }}</div> }
-    @if (current(); as current) { <article appCurrentResource [document]="current" [due]="due()?.get(current.id) ?? 0" (move)="move.emit($event)"></article> }
+    @if (current(); as current) { <article appCurrentResource [document]="current" (move)="move.emit($event)"></article> }
     @if (rows().length > 0) {
       <section class="resource-section" [attr.aria-labelledby]="tray() ? null : 'resources-more'" [attr.aria-label]="tray() ? 'Unsorted' : null">
         @if (current()) { <h2 id="resources-more" class="workspace-section-heading">Also here</h2> }

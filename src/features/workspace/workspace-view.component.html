@@ -11,7 +11,7 @@
         <app-inline-text slot="sub" [value]="workspace().goal ?? ''" label="Edit goal" empty="Add a goal" multiline [maxLength]="2000" className="place-goal"
           [save]="saveGoal" (error)="editError.set($event)" />
       }
-      <button slot="actions" appUiButton variant="outline" (click)="picker.pick()"><svg lucidePlus [size]="16" />Add</button>
+      <app-add-menu slot="actions" [picker]="picker" [workspaceId]="workspace().id" />
       <button slot="actions" appUiButton variant="ghost" size="icon" aria-label="Workspace settings" appUiTooltip="Workspace settings" (click)="settingsOpen.set(true)"><svg lucideSettings2 [size]="18" /></button>
       @if (wide) { <ng-container ngProjectAs="[slot=actions]" [ngTemplateOutlet]="toggle" /> }
     </header>

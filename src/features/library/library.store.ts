@@ -164,6 +164,19 @@ export class LibraryStore {
     this.putDocument(await requestJson<LibraryDocument>(`${base}/documents/${encodeURIComponent(id)}/retry`, { method: 'POST' }));
   }
 
+  /** Saves the article or PDF at a public address. */
+  async addLink(workspaceId: string | undefined, url: string) {
+    const document = await requestJson<LibraryDocument>(base + '/links', json({ id: crypto.randomUUID(), url, ...(workspaceId ? { workspaceId } : {}) }), { timeoutMs: 90_000 });
+    this.putDocument(document);
+    void this.refresh();
+    return document;
+  }
+
+  async retryScan(id: string) {
+    await requestJson(`${base}/documents/${encodeURIComponent(id)}/scan/retry`, { method: 'POST' });
+    await this.refresh();
+  }
+
   async removeDocument(id: string, keepItems: boolean) {
     if (this._uploads()[id] && !this._data()?.documents.some(document => document.id === id)) {
       this._uploads.update(current => without(current, id));

@@ -1,10 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { LucidePlus } from '@lucide/angular';
 import { UNSORTED_AREA_ID, type LibraryDocument } from '../../../shared/library';
 import type { IdeaView } from '../../../shared/learnings';
 import { PageHeaderComponent } from '../../components/page-header.component';
-import { UiButtonComponent } from '../../components/ui/button.component';
 import { LearningsComponent } from '../learnings/learnings.component';
+import { AddMenuComponent } from '../library/add-menu.component';
 import { injectDocumentPicker } from '../library/document-picker';
 import { FileDropDirective } from '../library/file-drop.directive';
 import { LibraryStore } from '../library/library.store';
@@ -16,12 +15,12 @@ import { areaTitle, ideaPlace } from './places';
 /** Unsorted: resources without a place, each waiting to be moved, and their learnings. `view:unsorted` slot. */
 @Component({
   selector: 'app-unsorted-view',
-  imports: [PageHeaderComponent, UiButtonComponent, LearningsComponent, FileDropDirective, ResourcesComponent, PlacePickerComponent, LucidePlus],
+  imports: [PageHeaderComponent, AddMenuComponent, LearningsComponent, FileDropDirective, ResourcesComponent, PlacePickerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
   template: `<section class="page desk-page" [appFileDrop]="picker">
     <header appPageHeader title="Unsorted">
-      <button slot="actions" appUiButton variant="outline" (click)="picker.pick()"><svg lucidePlus [size]="16" />Add</button>
+      <app-add-menu slot="actions" [picker]="picker" />
     </header>
     <div class="workspace-overview">
       <app-resources [picker]="picker" (move)="moving.set($event)" />

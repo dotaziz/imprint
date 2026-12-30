@@ -61,10 +61,10 @@ export function htmlText(html: string): { title: string; text: string } {
     text: parts.join(' ').replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim() };
 }
 
-async function fetchPublic(url: URL): Promise<{ bytes: Buffer; type: string; redirect?: string }> {
+async function fetchPublic(url: URL, { maxBytes = MAX_BYTES, timeoutMs = 15_000 } = {}): Promise<{ bytes: Buffer; type: string; redirect?: string }> {
   // Pin the validated address in lookup: DNS cannot change to a private address
   // between validation and the connection. Every redirect is checked separately.
-  const expiresAt = Date.now() + 15_000;
+  const expiresAt = Date.now() + timeoutMs;
   let addresses: Awaited<ReturnType<typeof lookup>> | { address: string; family: number }[];
   let dnsTimer: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -94,8 +94,8 @@ async function fetchPublic(url: URL): Promise<{ bytes: Buffer; type: string; red
       if ((response.statusCode ?? 500) < 200 || (response.statusCode ?? 500) >= 300) {
         response.resume(); reject(new MaterialError('This webpage could not be read. You can paste an excerpt instead.')); return;
       }
-      if (Number(response.headers['content-length'] ?? 0) > MAX_BYTES) {
-        response.destroy(); reject(new MaterialError('This source exceeds the 5 MB limit. Use a shorter excerpt.')); return;
+      if (Number(response.headers['content-length'] ?? 0) > maxBytes) {
+        response.destroy(); reject(new MaterialError(`This source exceeds the ${maxBytes / 1e6} MB limit. Use a shorter excerpt.`)); return;
       }
       if (response.headers['content-encoding'] && response.headers['content-encoding'].toLowerCase() !== 'identity') {
         response.destroy(); reject(new MaterialError('This webpage uses unsupported compression. Paste an excerpt instead.')); return;
@@ -104,7 +104,7 @@ async function fetchPublic(url: URL): Promise<{ bytes: Buffer; type: string; red
       let size = 0;
       response.on('data', (chunk: Buffer) => {
         size += chunk.length;
-        if (size > MAX_BYTES) { response.destroy(new MaterialError('This source exceeds the 5 MB limit.')); return; }
+        if (size > maxBytes) { response.destroy(new MaterialError(`This source exceeds the ${maxBytes / 1e6} MB limit.`)); return; }
         chunks.push(chunk);
       });
       response.on('error', reject);
@@ -137,23 +137,29 @@ const boundedText = (text: string) => {
   return text.trim();
 };
 
-export async function readPublicMaterial(value: string): Promise<{ url: string; title: string; text: string }> {
+/** Follows up to three redirects, checking each address, and returns the final page or file. */
+export async function fetchPublicSource(value: string, limits?: { maxBytes?: number; timeoutMs?: number }): Promise<{ url: URL; bytes: Buffer; type: string }> {
   let url = publicURL(value);
   try {
     for (let redirects = 0; redirects <= 3; redirects++) {
-      const result = await fetchPublic(url);
-      if (result.redirect) { url = publicURL(new URL(result.redirect, url).href); continue; }
-      if (result.type.includes('application/pdf')) return { url: url.href, title: url.pathname.split('/').at(-1) || url.hostname, text: boundedText(await pdfText(result.bytes)) };
-      if (!/^(?:text\/(?:html|plain|markdown)|application\/xhtml\+xml)\b/i.test(result.type))
-        throw new MaterialError('This URL is not a readable webpage, text document or PDF.');
-      const content = /html/i.test(result.type) ? htmlText(result.bytes.toString('utf8')) : { title: url.hostname, text: result.bytes.toString('utf8') };
-      return { url: url.href, title: content.title || url.hostname, text: boundedText(content.text) };
+      const result = await fetchPublic(url, limits);
+      if (!result.redirect) return { url, bytes: result.bytes, type: result.type };
+      url = publicURL(new URL(result.redirect, url).href);
     }
     throw new MaterialError('This URL redirects too many times. Use the final page URL.');
   } catch (error) {
     if (error instanceof MaterialError) throw error;
     throw new MaterialError('This source could not be read. You can paste an excerpt instead.');
   }
+}
+
+export async function readPublicMaterial(value: string): Promise<{ url: string; title: string; text: string }> {
+  const { url, bytes, type } = await fetchPublicSource(value);
+  if (type.includes('application/pdf')) return { url: url.href, title: url.pathname.split('/').at(-1) || url.hostname, text: boundedText(await pdfText(bytes)) };
+  if (!/^(?:text\/(?:html|plain|markdown)|application\/xhtml\+xml)\b/i.test(type))
+    throw new MaterialError('This URL is not a readable webpage, text document or PDF.');
+  const content = /html/i.test(type) ? htmlText(bytes.toString('utf8')) : { title: url.hostname, text: bytes.toString('utf8') };
+  return { url: url.href, title: content.title || url.hostname, text: boundedText(content.text) };
 }
 
 export async function createLearningMaterial(value: unknown): Promise<LearningMaterial> {

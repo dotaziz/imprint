@@ -19,6 +19,7 @@ export interface LibraryApi {
   upload(courseId: string, query: unknown, data: Buffer, contentType: string): Maybe<LibraryDocument>;
   uploadUnsorted(query: unknown, data: Buffer, contentType: string): Maybe<LibraryDocument>;
   uploadToWorkspace(workspaceId: string, query: unknown, data: Buffer, contentType: string): Maybe<LibraryDocument>;
+  addLink(body: unknown): Maybe<LibraryDocument>;
   placeDocument(id: string, body: unknown): Maybe<LibraryDocument>;
   acceptProposal(id: string, timeZone?: string): Maybe<LibraryView>;
   changeProposal(id: string, body: unknown, timeZone?: string): Maybe<LibraryView>;
@@ -92,6 +93,7 @@ export function libraryRoutes(service: LibraryApi, covers?: DocumentCovers) {
   router.delete('/workspaces/:id', async (req, res) => { noBody(req); await service.deleteWorkspace(req.params.id); ok(res); });
   router.post('/workspaces/:id/documents', rawUpload, async (req, res) => res.status(202).json(await service.uploadToWorkspace(req.params.id, req.query, uploaded(req), mimeOf(req))));
   router.post('/documents', rawUpload, async (req, res) => res.status(202).json(await service.uploadUnsorted(req.query, uploaded(req), mimeOf(req))));
+  router.post('/links', async (req, res) => res.status(202).json(await service.addLink(req.body)));
   router.patch('/documents/:id/place', async (req, res) => res.json(await service.placeDocument(req.params.id, req.body ?? {})));
   router.post('/proposals/:id/accept', async (req, res) => { noBody(req); res.json(await service.acceptProposal(req.params.id, zoneOf(req))); });
   router.post('/proposals/:id/change', async (req, res) => res.json(await service.changeProposal(req.params.id, req.body, zoneOf(req))));

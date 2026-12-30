@@ -33,6 +33,8 @@ export const libraryDocumentSchema = z.object({
   id, courseId: id.optional(), workspaceId: id.optional(), title: text(300).min(1), filename: text(300).min(1), format: z.enum(['pdf', 'epub', 'md', 'txt']),
   fileSha256: sha256Schema, pageCount: count, status: z.enum(['extracting', 'ready', 'failed']), extractedPages: count,
   error: text(4000).optional(), position: readingPositionSchema.optional(), createdAt: timestamp,
+  sourceUrl: text(4000).optional(),
+  scan: z.object({ pages: count, read: count, error: text(4000).optional() }).strict().optional(),
 }).strict().refine(document => Boolean(document.courseId) === Boolean(document.workspaceId), 'A placed document needs both an area and a workspace.');
 
 const organizeActionSchema = z.discriminatedUnion('kind', [

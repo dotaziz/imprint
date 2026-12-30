@@ -12,7 +12,9 @@ import { localDay } from '../shared/spacing.js';
 import { textPages } from '../shared/text-pages.js';
 import type { ExtractedLearning, GeneratedItem, LibraryAI, LibraryStore, LibraryTx, OrganizeInput, OrganizeSuggestion, PageExtractor } from './library-contracts.js';
 import { LibraryAIError, type LearnerThread, type LearningRequest } from './library-ai.js';
+import { fetchPublicSource, MaterialError } from './learning-materials.js';
 import { isPdf, normalizePageText } from './pdf-pages.js';
+import { decodePage, webArticle } from './web-article.js';
 import { pdfAnnotations, type PdfAnnotation } from './pdf-annotations.js';
 import { locateQuote, quoteInText, quoteKey } from './quote.js';
 import { safeLearningFailure } from './learning-service.js';
@@ -53,6 +55,10 @@ export interface LibraryServiceOptions {
   passageThreads?: (documentId: string, fromPage: number, toPage: number) => LearnerThread[] | Promise<LearnerThread[]>;
   /** The learning mode new questions in a workspace follow (shared/preferences.ts learningModeFor). */
   learningMode?: (workspaceId?: string) => LearningMode;
+  /** Fetches a public web address (server/learning-materials.ts). */
+  fetchSource?: typeof fetchPublicSource;
+  /** Called when a document's own text is ready, so its scanned pages can be read too. */
+  onExtracted?: (documentId: string) => unknown;
   /** Called after a workspace is deleted, to forget its own settings. */
   onWorkspaceDeleted?: (workspaceId: string) => unknown;
 }
@@ -97,6 +103,8 @@ const actionSchema = z.discriminatedUnion('kind', [
 ]);
 const changeSchema = z.object({ actions: z.array(actionSchema).min(1).max(50) }).strict();
 const uploadSchema = z.object({ id, title, filename: z.string().trim().min(1).max(255) });
+const linkSchema = z.object({ id, url: z.string().trim().min(1).max(2000), workspaceId: id.optional() }).strict();
+const LINK_LIMITS = { maxBytes: 50_000_000, timeoutMs: 60_000 };
 const positionSchema = z.object({ page: z.number().int().min(1).optional(), cfi: z.string().max(2000).optional(), zoom: z.number().positive().max(10).optional() });
 const quoteSchema = z.object({ exact: z.string().max(2000), prefix: z.string().max(500), suffix: z.string().max(500) }).strict();
 const anchorSchema = z.discriminatedUnion('kind', [
@@ -192,6 +200,8 @@ export class LibraryService {
   private readonly passageThreads?: LibraryServiceOptions['passageThreads'];
   private readonly learningMode?: LibraryServiceOptions['learningMode'];
   private readonly onWorkspaceDeleted?: LibraryServiceOptions['onWorkspaceDeleted'];
+  private readonly fetchSource: typeof fetchPublicSource;
+  private readonly onExtracted?: LibraryServiceOptions['onExtracted'];
   private readonly onAnnotationsChanged?: (documentId: string, annotations: DocumentAnnotation[]) => unknown;
   private readonly readPdfAnnotations: (bytes: Uint8Array) => Promise<PdfAnnotation[]>;
   constructor(readonly store: LibraryStore, readonly extractor: PageExtractor, readonly ai: LibraryAI | null, readonly practice: LibraryPractice, options: LibraryServiceOptions = {}) {
@@ -207,6 +217,8 @@ export class LibraryService {
     this.passageThreads = options.passageThreads;
     this.learningMode = options.learningMode;
     this.onWorkspaceDeleted = options.onWorkspaceDeleted;
+    this.onExtracted = options.onExtracted;
+    this.fetchSource = options.fetchSource ?? fetchPublicSource;
   }
   stop() { this.stopped = true; }
   async settle() { while (true) { const tail = this.tail; await tail; if (tail === this.tail) return; } }
@@ -376,7 +388,31 @@ export class LibraryService {
   upload(courseId: string, query: unknown, body: Buffer, contentType: string): LibraryDocument {
     return this.add({ kind: 'area', areaId: courseId }, query, body, contentType);
   }
-  private add(target: UploadTarget, query: unknown, body: Buffer, contentType: string): LibraryDocument {
+  /** Saves a web page's article as Markdown, or the PDF or text file at the address, so it reads and marks like any other resource. */
+  async addLink(raw: unknown): Promise<LibraryDocument> {
+    const request = linkSchema.parse(raw);
+    const previous = this.findDocument(request.id, false);
+    if (previous) {
+      if (!previous.sourceUrl || previous.workspaceId !== request.workspaceId) throw new LibraryError(409, 'This document ID belongs to a different upload.');
+      return previous;
+    }
+    if (request.workspaceId) this.findWorkspace(request.workspaceId);
+    const { url, bytes, type } = await this.fetchSource(/^[a-z][a-z\d+.-]*:/i.test(request.url) ? request.url : `https://${request.url}`, LINK_LIMITS);
+    const target: UploadTarget = request.workspaceId ? { kind: 'workspace', workspaceId: request.workspaceId } : { kind: 'unsorted' };
+    let name = url.pathname.split('/').filter(Boolean).at(-1) ?? '';
+    try { name = decodeURIComponent(name); } catch { /* keep the address as written */ }
+    const save = (title: string, extension: string, body: Buffer, mimeType: string) =>
+      this.add(target, { id: request.id, title: (title || url.hostname).slice(0, 200), filename: `${(title || url.hostname).replace(/[\\/:*?"<>|\p{Cc}]+/gu, ' ').trim().slice(0, 120) || 'page'}.${extension}` }, body, mimeType, url.href);
+    if (isPdf(bytes)) return save(name.replace(/\.pdf$/i, ''), 'pdf', bytes, 'application/pdf');
+    if (/html/i.test(type) || !type) {
+      const article = webArticle(decodePage(bytes, type));
+      return save(article.title, 'md', Buffer.from(article.markdown), 'text/markdown');
+    }
+    if (!/^text\/(?:plain|markdown|x-markdown)\b/i.test(type)) throw new MaterialError('Imprint can add web pages, PDFs and text from a link, but not this kind of file.');
+    const markdown = /markdown/i.test(type) || /\.(?:md|markdown)$/i.test(name);
+    return save(name.replace(/\.(?:md|markdown|txt)$/i, ''), markdown ? 'md' : 'txt', Buffer.from(decodePage(bytes, type)), markdown ? 'text/markdown' : 'text/plain');
+  }
+  private add(target: UploadTarget, query: unknown, body: Buffer, contentType: string, sourceUrl?: string): LibraryDocument {
     const request = uploadSchema.parse(query);
     const mimeType = contentType.split(';')[0].trim().toLowerCase();
     const format = MIME[mimeType];
@@ -396,7 +432,7 @@ export class LibraryService {
       }
       const placement = target.kind === 'unsorted' ? undefined : target.kind === 'workspace' ? this.placement(target.workspaceId) : this.areaWorkspace(tx, target.areaId);
       const stored = tx.putFile(body, mimeType);
-      const document: LibraryDocument = { id: request.id, ...placement, title: request.title, filename: request.filename, format, fileSha256: stored, pageCount: 0, status: 'extracting', extractedPages: 0, createdAt: now() };
+      const document: LibraryDocument = { id: request.id, ...placement, title: request.title, filename: request.filename, format, fileSha256: stored, pageCount: 0, status: 'extracting', extractedPages: 0, createdAt: now(), ...(sourceUrl ? { sourceUrl } : {}) };
       tx.putDocument(document); return document;
     });
     if (document.status === 'extracting') this.schedule({ kind: 'extract', id: document.id });

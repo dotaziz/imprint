@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { LucidePlus, LucideSettings2, LucideWaypoints } from '@lucide/angular';
+import { LucideSettings2, LucideWaypoints } from '@lucide/angular';
 import { courseTint, type LibraryDocument } from '../../../shared/library';
 import type { IdeaView } from '../../../shared/learnings';
 import { ConversationThreadComponent } from '../../app/conversation-thread.component';
@@ -16,6 +16,7 @@ import { UI_TABS } from '../../components/ui/tabs.component';
 import { UiTooltipDirective } from '../../components/ui/tooltip.directive';
 import { CanvasBoardComponent } from '../canvas/canvas-board.component';
 import { LearningsComponent } from '../learnings/learnings.component';
+import { AddMenuComponent } from '../library/add-menu.component';
 import { injectDocumentPicker } from '../library/document-picker';
 import { FileDropDirective } from '../library/file-drop.directive';
 import { LibraryStore, type LibraryCourseRow, type LibraryWorkspaceRow } from '../library/library.store';
@@ -39,7 +40,7 @@ import { WorkspaceSettingsComponent } from './workspace-settings.component';
   imports: [
     ConversationThreadComponent, AppLinkComponent, PageHeaderComponent, UiAlertComponent, UiBreadcrumbComponent, UiButtonComponent, ...UI_TABS, UiTooltipDirective,
     CanvasBoardComponent, LearningsComponent, ResourcesComponent, PlacePickerComponent, PluginNotesComponent, DeleteWorkspaceDialogComponent, DeskComponent,
-    InlineTextComponent, StartCardComponent, WorkspaceSettingsComponent, FileDropDirective, NgTemplateOutlet, LucidePlus, LucideSettings2, LucideWaypoints,
+    InlineTextComponent, StartCardComponent, WorkspaceSettingsComponent, FileDropDirective, NgTemplateOutlet, AddMenuComponent, LucideSettings2, LucideWaypoints,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
