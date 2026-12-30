@@ -21,6 +21,17 @@
         <div appScheduleChoice id="workspace-schedule" general [value]="own().scheduler" (valueChange)="change({ scheduler: $event ?? null })"></div>
         <div appLongestGap id="workspace-gap" general [value]="own().longestGap" (valueChange)="change({ longestGap: $event ?? null })"></div>
       </section>
+      <section class="settings-group" aria-labelledby="workspace-exam-title">
+        <h3 id="workspace-exam-title">Exam</h3>
+        <div class="settings-row">
+          <label class="settings-row-label" for="workspace-exam">Exam date</label>
+          <span class="settings-unit">
+            <input appUiInput id="workspace-exam" type="date" class="settings-date" [min]="tomorrow" [value]="own().exam?.date ?? ''" (change)="setExam($any($event.target))" />
+            @if (own().exam) { <button appUiButton variant="ghost" size="sm" (click)="change({ exam: null })">Clear</button> }
+          </span>
+        </div>
+        <p class="settings-row-hint">{{ examPast() ? 'This exam has passed.' : 'Everything you have learned here comes back at least once in the two weeks before.' }}</p>
+      </section>
       <section class="settings-group" aria-labelledby="workspace-learning-title">
         <h3 id="workspace-learning-title">Learning</h3>
         <div appLearningModeChoice id="workspace-learning" [label]="false" general [value]="own().learningMode" [effective]="effective()"

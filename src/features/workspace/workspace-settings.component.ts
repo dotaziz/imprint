@@ -1,8 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, input, model, output } from '@angular/core';
 import { LucideTrash2 } from '@lucide/angular';
+import { addDays, localDay } from '../../../shared/spacing';
 import { learningModeFor, type UsualTime, type WorkspacePatch } from '../../../shared/preferences';
 import { UiAlertComponent } from '../../components/ui/alert.component';
 import { UiButtonComponent } from '../../components/ui/button.component';
+import { UiInputDirective } from '../../components/ui/input.directive';
 import { UiSegmentedControlComponent } from '../../components/ui/segmented-control.component';
 import { UiSheetComponent, UiSheetContentDirective, UiSheetTitleDirective } from '../../components/ui/sheet.component';
 import type { LibraryWorkspaceRow } from '../library/library.store';
@@ -17,7 +19,7 @@ import { firstTime, timesText, UsualTimesComponent } from '../settings/usual-tim
 @Component({
   selector: 'app-workspace-settings',
   imports: [
-    UiAlertComponent, UiButtonComponent, UiSegmentedControlComponent, UiSheetComponent, UiSheetContentDirective, UiSheetTitleDirective,
+    UiAlertComponent, UiButtonComponent, UiInputDirective, UiSegmentedControlComponent, UiSheetComponent, UiSheetContentDirective, UiSheetTitleDirective,
     LearningModeChoiceComponent, LongestGapComponent, ScheduleChoiceComponent, UsualTimesComponent, LucideTrash2,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -40,6 +42,15 @@ export class WorkspaceSettingsComponent {
   ]);
   protected readonly sendOptions = [{ value: 'times', label: 'At my times' }, { value: 'inApp', label: 'Only when I\'m in Imprint' }];
   protected readonly SAME_AS_GENERAL = SAME_AS_GENERAL;
+
+  private readonly today = localDay(new Date().toISOString(), Intl.DateTimeFormat().resolvedOptions().timeZone);
+  protected readonly tomorrow = addDays(this.today, 1);
+  protected readonly examPast = computed(() => { const exam = this.own().exam; return !!exam && exam.date <= this.today; });
+
+  /** A date typed by hand passes through half-finished years, which the field reports as out of range. */
+  protected setExam(field: HTMLInputElement) {
+    if (field.value && field.validity.valid) this.change({ exam: { date: field.value, setOn: this.today } });
+  }
 
   protected change(patch: WorkspacePatch) {
     void this.store.update({ workspaces: { [this.workspace().id]: patch } });

@@ -41,6 +41,8 @@
 .settings-text { width: 260px; }
 .settings-unit { display: inline-flex; align-items: center; gap: var(--imprint-space-2); color: var(--imprint-muted); font-size: var(--imprint-text-sm); }
 .settings-compact { width: 96px; }
+.settings-date.ui-input { width: 160px; }
+.settings-row-hint { margin: var(--imprint-space-2) 0 0; color: var(--imprint-muted); font-size: var(--imprint-text-sm); }
 .settings-gap-general { width: 200px; }
 .settings-usage[data-total] .settings-row-label { font-weight: var(--imprint-weight-medium); }
 .settings-row .settings-status { font-variant-numeric: tabular-nums; }

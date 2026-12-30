@@ -1178,7 +1178,35 @@ export class PracticeService implements LibraryPractice {
     const schedule = this.engine.foldAttempts(graded, this.createdDay(concept), concept.id, settings);
     const back = withBringBack ? concept.bringBack : undefined;
     const answeredSince = back && graded.some(a => a.kind !== 'pretest' && a.createdAt > back.at && spacing.effectiveGrade(a));
-    return back && !answeredSince && back.day < schedule.dueDay ? { ...schedule, dueDay: back.day } : schedule;
+    return spacing.beforeExam(back && !answeredSince && back.day < schedule.dueDay ? { ...schedule, dueDay: back.day } : schedule, settings.exam, concept.id);
+  }
+
+  /** An exam date was set, moved or cleared: only days the exam decides change, so everything else about a schedule stays as it was. */
+  examChanged(workspaceId: string, was?: spacing.Exam, now?: spacing.Exam) {
+    this.applyExam(this.store.readLibrary().documents.filter(d => d.workspaceId === workspaceId).map(d => d.id), was, now);
+  }
+
+  /** A resource moved between workspaces leaves one exam behind and takes on the other. */
+  documentsMoved(moves: { documentId: string; from?: string; to?: string }[]) {
+    const workspaces = this.preferences()?.workspaces ?? {};
+    for (const { documentId, from, to } of moves) {
+      const was = from ? workspaces[from]?.exam : undefined, now = to ? workspaces[to]?.exam : undefined;
+      if (was?.date !== now?.date) this.applyExam([documentId], was, now);
+    }
+  }
+
+  private applyExam(documentIds: string[], was?: spacing.Exam, now?: spacing.Exam) {
+    const settings = this.scheduleSettings();
+    const moved = documentIds.flatMap(documentId => this.store.readConcepts({ documentId })).flatMap(concept => {
+      let { schedule } = concept;
+      if (was) {
+        const plain = this.fold(concept, scoredLog(this.store.readAttempts({ conceptId: concept.id })).sort(byCreated), { ...settings(concept), exam: undefined });
+        if (plain.dueDay !== schedule.dueDay && spacing.beforeExam(plain, was, concept.id).dueDay === schedule.dueDay) schedule = { ...schedule, dueDay: plain.dueDay };
+      }
+      schedule = spacing.beforeExam(schedule, now, concept.id);
+      return schedule.dueDay === concept.schedule.dueDay ? [] : [{ ...concept, schedule }];
+    });
+    if (moved.length) this.store.update(tx => { for (const concept of moved) tx.putConcept(concept); });
   }
 
   /** Each scored attempt's next due day, replaying its concept's log up to and including it. */
@@ -1502,7 +1530,7 @@ export class PracticeService implements LibraryPractice {
       const workspaceId = concept.documentId ? workspaceOf.get(concept.documentId) : undefined;
       const own = workspaceId ? preferences?.workspaces[workspaceId] : undefined;
       const longestGap = own?.longestGap ?? preferences?.longestGap ?? undefined;
-      return { scheduler: own?.scheduler ?? general, ...(longestGap ? { longestGap } : {}) };
+      return { scheduler: own?.scheduler ?? general, ...(longestGap ? { longestGap } : {}), ...(own?.exam ? { exam: own.exam } : {}) };
     };
   }
   /** The learning mode of the workspace a document sits in, else the general one (007). */

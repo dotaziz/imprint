@@ -371,6 +371,12 @@ export function createApp(options: AppOptions = {}) {
       onWorkspaceDeleted: workspaceId => preferences.forgetWorkspace(workspaceId) }) };
   })();
   app.locals.library = library;
+  if (practice instanceof PracticeService) preferences.onChange = (before, after) => {
+    for (const id of new Set([...Object.keys(before.workspaces), ...Object.keys(after.workspaces)])) {
+      const was = before.workspaces[id]?.exam, now = after.workspaces[id]?.exam;
+      if (was?.date !== now?.date) practice.examChanged(id, was, now);
+    }
+  };
   app.locals.practice = practice;
   if (practice instanceof PracticeService) learning.tagQuiz = practice;
   const readPreferences = (): Preferences => ({ ...defaultPreferences, ...preferences.read() });

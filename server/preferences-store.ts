@@ -13,8 +13,9 @@ const longestGap = z.number().int().min(1).max(3650);
 const scheduler = z.enum(['book', 'adaptive']);
 const send = z.enum(['times', 'inApp']);
 const learningMode = z.enum(['memorise', 'understand']);
-const workspace = z.object({ times: usualTimes, send, scheduler, longestGap, learningMode }).partial().strict();
-const workspacePatch = z.object({ times: usualTimes.nullable(), send: send.nullable(), scheduler: scheduler.nullable(), longestGap: longestGap.nullable(), learningMode: learningMode.nullable() }).partial().strict();
+const exam = z.object({ date: z.iso.date(), setOn: z.iso.date() }).strict();
+const workspace = z.object({ times: usualTimes, send, scheduler, longestGap, learningMode, exam }).partial().strict();
+const workspacePatch = z.object({ times: usualTimes.nullable(), send: send.nullable(), scheduler: scheduler.nullable(), longestGap: longestGap.nullable(), learningMode: learningMode.nullable(), exam: exam.nullable() }).partial().strict();
 
 const fields = {
   notifications: z.boolean(),
@@ -44,6 +45,8 @@ function migrate(stored: Record<string, unknown>): Preferences {
 }
 
 export class PreferencesStore {
+  /** Called after a change is saved, with what was in force before it. */
+  onChange?: (before: Preferences, after: Preferences) => unknown;
   /** hasSchedules: whether the learner already has ideas on a schedule, to record the scheduler on first run. */
   constructor(private readonly db: DatabaseSync, private readonly learnerId: string, private readonly hasSchedules?: () => boolean) {
     db.exec('CREATE TABLE IF NOT EXISTS preferences (learner_id TEXT PRIMARY KEY, payload TEXT NOT NULL)');
@@ -58,7 +61,9 @@ export class PreferencesStore {
 
   update(raw: unknown): Preferences {
     const current = this.read();
-    return this.write(current, { ...applyPatch(current, preferencesPatchSchema.parse(raw)), updatedAt: new Date().toISOString() });
+    const next = this.write(current, { ...applyPatch(current, preferencesPatchSchema.parse(raw)), updatedAt: new Date().toISOString() });
+    this.onChange?.(current, next);
+    return next;
   }
 
   forgetWorkspace(workspaceId: string) {

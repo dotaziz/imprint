@@ -1,4 +1,4 @@
-import type { ScheduleSettings, SchedulerName, scheduleRecord } from './spacing.js';
+import type { Exam, ScheduleSettings, SchedulerName, scheduleRecord } from './spacing.js';
 
 /** 0 is Sunday, as Date.getDay counts. */
 export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
@@ -11,7 +11,7 @@ export interface UsualTime { time: string; days: Weekday[] }
 export type LearningMode = 'memorise' | 'understand';
 
 /** A workspace follows the general choices unless it has its own; "inApp" never pushes, its questions wait as cards. */
-export interface WorkspacePreferences { times?: UsualTime[]; send?: 'times' | 'inApp'; scheduler?: SchedulerName; longestGap?: number; learningMode?: LearningMode }
+export interface WorkspacePreferences { times?: UsualTime[]; send?: 'times' | 'inApp'; scheduler?: SchedulerName; longestGap?: number; learningMode?: LearningMode; exam?: Exam }
 
 /** Every schedule choice in force from `at`, so a replay can reproduce the schedule (002 R48). */
 export interface ScheduleChange { at: string; workspaceId?: string; record: ReturnType<typeof scheduleRecord> }

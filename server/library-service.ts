@@ -28,7 +28,10 @@ export interface LibraryPractice {
   suspendSource(source: PracticeSource, reason: 'course_paused' | 'source_removed'): unknown;
   resumeSource(source: PracticeSource, reason: 'course_paused'): unknown;
   deferMark(markId: string, timeZone: string): unknown;
+  /** Resources changed workspace, so another exam date may apply to them. */
+  documentsMoved?(moves: DocumentMove[]): unknown;
 }
+export interface DocumentMove { documentId: string; from?: string; to?: string }
 export interface LibraryServiceOptions {
   today?: (timeZone?: string) => string;
   /** Posts a new organise proposal where the learner will see it. */
@@ -248,7 +251,7 @@ export class LibraryService {
   }
   async deleteCourse(courseId: string, keepItems: boolean) {
     const workspaces = this.store.readWorkspaces().filter(w => w.areaId === courseId);
-    this.store.update(tx => {
+    this.moving(tx => {
       this.findCourse(courseId);
       for (const d of this.store.readLibrary().documents.filter(d => d.courseId === courseId)) { if (keepItems) this.placeIn(tx, d, undefined); else tx.deleteDocument(d.id); }
       tx.deleteCourse(courseId);
@@ -280,7 +283,7 @@ export class LibraryService {
     });
   }
   deleteWorkspace(workspaceId: string) {
-    this.store.update(tx => {
+    this.moving(tx => {
       this.findWorkspace(workspaceId);
       for (const document of this.store.readLibrary().documents.filter(d => d.workspaceId === workspaceId)) this.placeIn(tx, document, undefined);
       tx.deleteWorkspace(workspaceId);
@@ -292,7 +295,7 @@ export class LibraryService {
   /** The learner moving a resource by hand; an empty body makes it unsorted. Open proposals about it are set aside. */
   placeDocument(documentId: string, raw: unknown): LibraryDocument {
     const request = placeSchema.parse(raw ?? {});
-    return this.store.update(tx => {
+    return this.moving(tx => {
       const document = this.findDocument(documentId);
       const placement = 'workspaceId' in request ? this.placement(request.workspaceId, request.courseId) : undefined;
       if (document.workspaceId === placement?.workspaceId) return document;
@@ -303,7 +306,7 @@ export class LibraryService {
   }
 
   acceptProposal(proposalId: string, timeZone?: string): LibraryView {
-    this.store.update(tx => {
+    this.moving(tx => {
       const proposal = this.findProposal(proposalId);
       if (proposal.status === 'accepted') return;
       if (proposal.status !== 'proposed') throw new LibraryError(409, 'This proposal is no longer open.');
@@ -313,7 +316,7 @@ export class LibraryService {
   }
   changeProposal(proposalId: string, raw: unknown, timeZone?: string): LibraryView {
     const { actions } = changeSchema.parse(raw);
-    this.store.update(tx => {
+    this.moving(tx => {
       const proposal = this.findProposal(proposalId);
       if (proposal.status !== 'proposed') throw new LibraryError(409, 'This proposal is no longer open.');
       this.apply(tx, proposal, actions);
@@ -321,7 +324,7 @@ export class LibraryService {
     return this.view(timeZone);
   }
   dismissProposal(proposalId: string): OrganizeProposal {
-    return this.store.update(tx => {
+    return this.moving(tx => {
       const proposal = this.findProposal(proposalId);
       if (proposal.status === 'dismissed') return proposal;
       if (proposal.status !== 'proposed') throw new LibraryError(409, 'This proposal is no longer open.');
@@ -330,7 +333,7 @@ export class LibraryService {
     });
   }
   undoProposal(proposalId: string, timeZone?: string): LibraryView {
-    this.store.update(tx => {
+    this.moving(tx => {
       const proposal = this.findProposal(proposalId);
       if (proposal.status === 'undone') return;
       if (proposal.status !== 'accepted' || !proposal.undo) throw new LibraryError(409, 'Only an accepted proposal can be undone.');
@@ -642,6 +645,15 @@ export class LibraryService {
     return { courseId: areaId, workspaceId: workspace.id };
   }
   /** Moves a document and re-points its concepts and citations to the new area; schedules are untouched. */
+  /** An update that may move resources between workspaces; their schedules follow once it is saved. */
+  private moving<T>(work: (tx: LibraryTx) => T): T {
+    const before = new Map(this.store.readLibrary().documents.map(d => [d.id, d.workspaceId]));
+    const result = this.store.update(work);
+    const moves = this.store.readLibrary().documents.filter(d => before.has(d.id) && before.get(d.id) !== d.workspaceId)
+      .map(d => ({ documentId: d.id, from: before.get(d.id), to: d.workspaceId }));
+    if (moves.length) this.practice.documentsMoved?.(moves);
+    return result;
+  }
   private placeIn(tx: LibraryTx, document: LibraryDocument, placement: Placement | undefined) {
     const { courseId: _courseId, workspaceId: _workspaceId, ...rest } = document;
     tx.putDocument({ ...rest, ...placement });

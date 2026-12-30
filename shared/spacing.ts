@@ -4,7 +4,11 @@ import type { Cue, Grade, PracticeAttempt, ScheduleState } from './practice.js';
 type Box = ScheduleState['box'];
 export type SchedulerName = 'book' | 'adaptive';
 /** The schedule choice and longest gap in days (002 R2, R24); both are inputs to every replay. */
-export interface ScheduleSettings { scheduler: SchedulerName; longestGap?: number; }
+export interface ScheduleSettings { scheduler: SchedulerName; longestGap?: number; exam?: Exam; }
+/** Local days: when the exam is, and when the learner entered it. */
+export interface Exam { date: string; setOn: string }
+// [design] Everything in the exam's workspace comes back once in the two weeks before it.
+export const EXAM_WINDOW_DAYS = 14;
 export const THE_BOOK: ScheduleSettings = { scheduler: 'book' };
 /** Adaptive's memory estimate after its last update, on a whole local day. */
 export interface Memory { stability: number; difficulty: number; day: string; }
@@ -75,6 +79,18 @@ export function hashUnit(...parts: (string | number)[]): number {
     hash = Math.imul(hash, 0x01000193);
   }
   return (hash >>> 0) / 0x1_0000_0000;
+}
+
+/**
+ * An idea that would next come back on the exam day or later comes back before it instead, unless it was already reviewed in the last stretch.
+ * The days are spread by idea, so they do not all land at once. Nothing is ever put off.
+ */
+export function beforeExam<T extends Pick<ScheduleState, 'dueDay' | 'lastDay'>>(schedule: T, exam: Exam | undefined, conceptId: string): T {
+  if (!exam || schedule.dueDay < exam.date) return schedule;
+  const window = addDays(exam.date, -EXAM_WINDOW_DAYS), from = window > exam.setOn ? window : exam.setOn;
+  if (schedule.lastDay && schedule.lastDay >= from) return schedule;
+  const days = daysBetween(from, exam.date);
+  return days < 1 ? schedule : { ...schedule, dueDay: addDays(from, Math.floor(hashUnit(conceptId, exam.date) * days)) };
 }
 
 export function intervalDays(box: Box): number {
