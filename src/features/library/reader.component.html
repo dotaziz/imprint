@@ -69,7 +69,7 @@
     }
   } @else if (pdf()) {
     @defer (on immediate) {
-      <div #pdf appPdfSurface [documentId]="document().id" [initialPage]="initialPage()" [position]="position()" [study]="study()"
+      <div #pdf appPdfSurface [documentId]="document().id" [initialPage]="initialPage()" [position]="position()" [study]="study()" [scanned]="document().scan?.read"
         [threads]="discussion() ? threads() : undefined" [askable]="!!discussion()" connectable
         (pageChange)="page.set($event)" (zoomChange)="zoom.set($event)" (positionChange)="onPosition($event)" (annotations)="annotations.set($event)" (saved)="onSave($event, true)"
         (activity)="surfaceActivity()" (ask)="askAbout($event)" (connect)="connectFrom($event)" (openThread)="openThread($event.thread, $event.at)"></div>

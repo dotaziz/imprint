@@ -7,6 +7,7 @@ import type { AboutInfo, BackupResult, Licence, ReindexResult, StorageUsage } fr
 import type { LibraryStore } from './library-contracts.js';
 import type { SearchService } from './search-service.js';
 import { EMBEDDING_MODEL } from './search-embedder.js';
+import { OCR_MODEL } from './ocr-models.js';
 import { VOICE_MODEL } from './voice-models.js';
 
 export class DataError extends Error { constructor(public status: number, message: string) { super(message); } }
@@ -24,6 +25,7 @@ const INCLUDED: Licence[] = [
   { name: 'fflate', version: 'in foliate-js', licence: 'MIT' },
   { name: 'BGE small (search model)', version: EMBEDDING_MODEL, licence: 'MIT' },
   { name: 'TinyASR (voice model)', version: VOICE_MODEL, licence: 'Apache-2.0' },
+  { name: 'PP-OCRv5 (scanned page model)', version: OCR_MODEL, licence: 'Apache-2.0' },
   { name: 'Silero VAD', version: 'in TinyASR', licence: 'MIT' },
 ];
 

@@ -29,6 +29,8 @@ import { LibraryService } from './library-service.js';
 import { PracticeService } from './practice-service.js';
 import { createLibraryAI } from './library-ai.js';
 import { pdfExtractor } from './pdf-pages.js';
+import type { ScanReader } from './ocr-reader.js';
+import { ScanService } from './scan-service.js';
 import { libraryRoutes, type LibraryApi } from './library-routes.js';
 import { learningsRoutes, type LearningsApi } from './learnings-routes.js';
 import { buildOutline } from './learnings-outline.js';
@@ -107,7 +109,7 @@ const curriculumModules = modules as Module[];
 const moduleMap = new Map(curriculumModules.map(module => [module.id, module]));
 const curatedMap = new Map(curatedExercises.map(exercise => [exercise.id, exercise]));
 
-type AppOptions = { pluginsPath?: string; agent?: AgentOptions; runtimeFactory?: (store: StateStore) => ModelRuntime; learningProvider?: LearningAgentProvider; personalizationProvider?: LearningAgentProvider; learningConfigured?: boolean; dbPath?: string; legacyStatePath?: string; libraryStore?: LibraryStore; embedder?: Embedder; retrieval?: Retrieval; libraryServices?: { library: LibraryApi & LearningsApi & Lifecycle; practice: PracticeApi & Lifecycle }; learnings?: LearningsReader; connectionsAI?: ConnectionsAI; answersAI?: AnswersAI; transcriber?: Transcriber; chapters?: (documentId: string) => Promise<Chapter[]>; ai?: AIAsk; aiConfigured?: boolean; model?: string; distPath?: string; workspacePath?: string;
+type AppOptions = { pluginsPath?: string; agent?: AgentOptions; runtimeFactory?: (store: StateStore) => ModelRuntime; learningProvider?: LearningAgentProvider; personalizationProvider?: LearningAgentProvider; learningConfigured?: boolean; dbPath?: string; legacyStatePath?: string; libraryStore?: LibraryStore; embedder?: Embedder; retrieval?: Retrieval; libraryServices?: { library: LibraryApi & LearningsApi & Lifecycle; practice: PracticeApi & Lifecycle }; learnings?: LearningsReader; connectionsAI?: ConnectionsAI; answersAI?: AnswersAI; transcriber?: Transcriber; scanReader?: ScanReader; chapters?: (documentId: string) => Promise<Chapter[]>; ai?: AIAsk; aiConfigured?: boolean; model?: string; distPath?: string; workspacePath?: string;
   /** Phone pairing: the home-network port and address (tests replace them), and local speech-to-text for phone videos. */
   phone?: { port?: number; address?: () => string | null }; transcribe?: Transcribe;
   away?: { channels?: { email?: InboxOptions; whatsapp?: WhatsAppOptions }; nextBatch?: NextBatch; grader?: AwayGrader; splitter?: AnswerSplitter; transcribe?: AwayTranscribe; clock?: () => Date; timeZone?: string } };
@@ -341,6 +343,8 @@ export function createApp(options: AppOptions = {}) {
   app.locals.threads = threads;
   learning.threads = threads;
   const libraryStore: LibraryStore = search ? { ...baseLibrary, update: work => { const result = baseLibrary.update(work); search.changed(); return result; } } : baseLibrary;
+  const scans = options.scanReader ? new ScanService(libraryStore, options.scanReader, id => search?.reindex(id)) : undefined;
+  app.locals.scans = scans;
   const epub = new EpubService(epubLayouts, libraryStore, { onAnnotationsChanged: search && ((documentId, annotations) => search.indexAnnotations(documentId, annotations)) });
   const connections = new ConnectionsService(new ConnectionsStore(store.db, store.learnerId), libraryStore, options.learnings ?? libraryStore, {
     search, threads: () => threads.all(), ai: options.connectionsAI ?? (learning.provider ? new ConnectionsAIService(learning) : null), announce: prompt => learning.announceConnection(prompt),
@@ -368,6 +372,7 @@ export function createApp(options: AppOptions = {}) {
       onLearningReady: learning => { search?.indexLearning(learning); connections.onLearningReady(learning); }, epub,
       passageThreads: (documentId, fromPage, toPage) => threads.inRange(documentId, fromPage, toPage),
       learningMode: workspaceId => learningModeFor({ ...defaultPreferences, ...preferences.read() }, workspaceId),
+      onExtracted: id => scans?.check(id),
       onWorkspaceDeleted: workspaceId => preferences.forgetWorkspace(workspaceId) }) };
   })();
   app.locals.library = library;
@@ -426,6 +431,7 @@ export function createApp(options: AppOptions = {}) {
   app.locals.awayService = awayService;
   for (const service of [library, practice]) void Promise.resolve().then(() => service.recover()).catch(() => undefined);
   if (search) void Promise.resolve().then(() => search.recover()).catch(() => undefined);
+  if (scans) void Promise.resolve().then(() => scans.recover()).catch(error => console.warn('Scanned pages could not be checked.', error));
   void Promise.resolve().then(() => threads.recover()).catch(() => undefined);
   void Promise.resolve().then(() => epub.recover()).catch(() => undefined);
   void Promise.resolve().then(() => connections.recover()).catch(() => undefined);
@@ -477,7 +483,7 @@ export function createApp(options: AppOptions = {}) {
   app.use('/api/assessments', assessmentRoutes(assessments));
   app.use('/api/library', threadsRoutes(threads));
   app.use('/api/library', epubRoutes(epub));
-  app.use('/api/library', libraryRoutes(library, new DocumentCovers(join(dirname(resolve(dbPath)), 'covers'))));
+  app.use('/api/library', libraryRoutes(library, new DocumentCovers(join(dirname(resolve(dbPath)), 'covers')), scans));
   app.use('/api/practice', practiceRoutes(practice, { typingAnswers: () => readPreferences().typingAnswers }));
   app.use('/api/blocks', blocksRoutes(itemId => practice.itemBlock?.(itemId)));
   app.use('/api/learnings', learningsRoutes(library, query => buildOutline(libraryStore, query)));

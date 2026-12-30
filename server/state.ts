@@ -614,6 +614,7 @@ export class StateStore {
       CREATE TABLE IF NOT EXISTS library_documents (learner_id TEXT NOT NULL, id TEXT NOT NULL, course_id TEXT, workspace_id TEXT, file_sha256 TEXT NOT NULL, payload TEXT NOT NULL, PRIMARY KEY (learner_id, id));
       CREATE TABLE IF NOT EXISTS library_files (sha256 TEXT PRIMARY KEY, mime_type TEXT NOT NULL, size INTEGER NOT NULL, data BLOB NOT NULL);
       CREATE TABLE IF NOT EXISTS library_pages (learner_id TEXT NOT NULL, document_id TEXT NOT NULL, page INTEGER NOT NULL, text TEXT NOT NULL, PRIMARY KEY (learner_id, document_id, page));
+      CREATE TABLE IF NOT EXISTS library_scans (learner_id TEXT NOT NULL, document_id TEXT NOT NULL, page INTEGER NOT NULL, lines TEXT NOT NULL, PRIMARY KEY (learner_id, document_id, page));
       CREATE TABLE IF NOT EXISTS library_marks (learner_id TEXT NOT NULL, id TEXT NOT NULL, document_id TEXT NOT NULL, created_at TEXT NOT NULL, payload TEXT NOT NULL, PRIMARY KEY (learner_id, id));
       CREATE INDEX IF NOT EXISTS library_marks_document ON library_marks (learner_id, document_id, created_at);
       CREATE TABLE IF NOT EXISTS library_revisions (learner_id TEXT NOT NULL, document_id TEXT NOT NULL, revision INTEGER NOT NULL, file_sha256 TEXT NOT NULL, size INTEGER NOT NULL, created_at TEXT NOT NULL, base_revision INTEGER, data BLOB NOT NULL, PRIMARY KEY (learner_id, document_id, revision));
@@ -722,6 +723,10 @@ export class StateStore {
     readPages: (documentId, fromPage, toPage) => this.reading(() =>
       this.sql('SELECT page, text FROM library_pages WHERE learner_id = ? AND document_id = ? AND page BETWEEN ? AND ? ORDER BY page')
         .all(this.learnerId, documentId, fromPage, toPage).map(row => ({ page: row.page as number, text: row.text as string }))),
+    readThinPages: (documentId, characters) => this.reading(() =>
+      this.sql('SELECT page FROM library_pages WHERE learner_id = ? AND document_id = ? AND length(trim(text)) < ? ORDER BY page').all(this.learnerId, documentId, characters).map(row => row.page as number)),
+    readScan: documentId => this.reading(() =>
+      this.sql('SELECT page, lines FROM library_scans WHERE learner_id = ? AND document_id = ? ORDER BY rowid').all(this.learnerId, documentId).map(row => ({ page: row.page as number, lines: JSON.parse(row.lines as string) }))),
     readFile: sha256 => this.reading(() => {
       const row = this.sql(`SELECT mime_type, data FROM library_files WHERE sha256 = ?
         AND EXISTS (SELECT 1 FROM library_documents WHERE learner_id = ? AND file_sha256 = library_files.sha256)`)
@@ -836,7 +841,7 @@ export class StateStore {
     deleteDocument: id => {
       const row = this.sql('SELECT file_sha256 FROM library_documents WHERE learner_id = ? AND id = ?').get(this.learnerId, id) as { file_sha256: string } | undefined;
       if (!row) return;
-      for (const table of ['library_pages', 'library_marks', 'library_revisions', 'library_annotations', 'library_learnings']) this.sql(`DELETE FROM ${table} WHERE learner_id = ? AND document_id = ?`).run(this.learnerId, id);
+      for (const table of ['library_pages', 'library_scans', 'library_marks', 'library_revisions', 'library_annotations', 'library_learnings']) this.sql(`DELETE FROM ${table} WHERE learner_id = ? AND document_id = ?`).run(this.learnerId, id);
       this.sql('DELETE FROM library_documents WHERE learner_id = ? AND id = ?').run(this.learnerId, id);
       this.collectFile(row.file_sha256);
     },
@@ -852,6 +857,11 @@ export class StateStore {
       const upsert = this.sql(`INSERT INTO library_pages (learner_id, document_id, page, text) VALUES (?, ?, ?, ?)
         ON CONFLICT(learner_id, document_id, page) DO UPDATE SET text = excluded.text`);
       for (const page of libraryPagesSchema.parse(input)) upsert.run(this.learnerId, documentId, page.page, page.text);
+    },
+    putScan: (documentId, { page, lines }) => {
+      this.requireRow('library_documents', documentId, 'Document');
+      this.sql('INSERT INTO library_scans (learner_id, document_id, page, lines) VALUES (?, ?, ?, ?) ON CONFLICT(learner_id, document_id, page) DO UPDATE SET lines = excluded.lines')
+        .run(this.learnerId, documentId, page, JSON.stringify(lines));
     },
     putRevision: (documentId, data, createdAt) => {
       if (!data.length || data.length > MAX_LIBRARY_FILE_BYTES) throw new Error('Document file must be between 1 byte and 150 MB.');

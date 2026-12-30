@@ -5,6 +5,7 @@ import { UNSORTED_AREA_ID, type LibraryDocument, type LibraryMark } from '../../
 import { errorText } from '../../lib/api';
 import { displayTitle } from '../../lib/titles';
 import { AppLinkComponent } from '../../components/app-link.component';
+import { ToastStore } from '../../components/ui/toast.store';
 import { UiAlertComponent } from '../../components/ui/alert.component';
 import { UiButtonComponent } from '../../components/ui/button.component';
 import { UiCardDirective } from '../../components/ui/card.directive';
@@ -33,6 +34,12 @@ function recallLink(library: LibraryStore, document: LibraryDocument) {
 /** Meta: progress, sections read, due questions and when it was last opened. */
 function meta(document: LibraryDocument, marks: LibraryMark[] | undefined) {
   return { sections: sectionsRead(marks), opened: dayLabel(lastOpened(document, marks)) };
+}
+
+/** Shown for scans only: a book with a few blank or picture pages is read quietly. */
+function scanProgress(document: LibraryDocument | undefined) {
+  const scan = document?.scan;
+  return document && scan && scan.read < scan.pages && scan.pages * 5 >= document.pageCount ? scan : null;
 }
 
 const seenKey = (id: string) => 'imprint:reading-seen:' + id;
@@ -123,6 +130,12 @@ export class ResourceMenuComponent {
         @if (meta().sections > 0) { <span>{{ meta().sections }} {{ meta().sections === 1 ? 'section' : 'sections' }} read</span> }
         @if (meta().opened) { <span>{{ meta().opened }}</span> }
       </p>
+      @if (scan(); as scan) {
+        <p class="resource-scan" [attr.role]="scan.error ? 'alert' : 'status'">
+          {{ scan.error || 'Reading scanned pages, ' + scan.read + ' of ' + scan.pages }}
+          @if (scan.error) { <button appUiButton variant="outline" size="sm" (click)="retryScan()">Try again</button> }
+        </p>
+      }
     </div>
     <div class="resource-current-actions">
       <a [appLink]="path()" variant="primary" size="lg" aria-keyshortcuts="C">{{ progress().started ? 'Continue' : 'Open' }}</a>
@@ -137,6 +150,7 @@ export class CurrentResourceComponent {
   readonly due = input(0);
   readonly move = output<LibraryDocument>();
   private readonly library = inject(LibraryStore);
+  private readonly toasts = inject(ToastStore);
   protected readonly renaming = signal(false);
   protected readonly deleting = signal(false);
   private readonly marks = computed(() => this.library.details()[this.document().id]?.marks);
@@ -148,8 +162,13 @@ export class CurrentResourceComponent {
   /** useFillFrom: the position this resource last showed here, when it has moved on since; the line fills from it once. */
   protected readonly from = signal<number | undefined>(undefined);
   private fromRead = false;
+  protected readonly scan = computed(() => scanProgress(this.document()));
   protected readonly rename = (title: string) => this.library.renameDocument(this.document().id, title);
   protected readonly remove = (keepItems: boolean) => this.library.removeDocument(this.document().id, keepItems);
+
+  protected async retryScan() {
+    try { await this.library.retryScan(this.document().id); } catch (failure) { this.toasts.show(errorText(failure)); }
+  }
 
   constructor() {
     effect(() => {
@@ -211,6 +230,12 @@ export class CurrentResourceComponent {
       <app-ui-progress class="resource-row-note" [label]="'Importing ' + title()"
         [value]="uploading() || !row().document?.pageCount ? null : row().document!.extractedPages" [max]="row().document?.pageCount || 100" />
     }
+    @if (scan(); as scan) {
+      <p class="resource-row-note resource-scan" [attr.role]="scan.error ? 'alert' : 'status'">
+        {{ scan.error || 'Reading scanned pages, ' + scan.read + ' of ' + scan.pages }}
+        @if (scan.error) { <button appUiButton variant="outline" size="sm" [loading]="busy()" (click)="retryScan()">Try again</button> }
+      </p>
+    }
     @if (failed() || error()) { <div appUiAlert variant="destructive" class="resource-row-note">{{ error() || failed() }}</div> }
     @if (row().document; as document) {
       <app-name-dialog [(open)]="renaming" heading="Rename" label="Title" [initial]="document.title" action="Save" [submit]="rename" />
@@ -246,12 +271,17 @@ export class ResourceRowComponent {
     return this.uploading() ? 'Uploading' : this.extracting() ? `Importing ${document!.extractedPages} of ${document!.pageCount || '…'} pages`
       : this.failed() ? 'Couldn\'t add this file' : '';
   });
+  protected readonly scan = computed(() => scanProgress(this.row().document));
   protected readonly rename = (title: string) => this.library.renameDocument(this.row().id, title);
   protected readonly remove = (keepItems: boolean) => this.library.removeDocument(this.row().id, keepItems);
 
   protected async retry() {
     this.busy.set(true); this.error.set('');
     try { await this.library.retryDocument(this.row().id); } catch (failure) { this.error.set(errorText(failure)); } finally { this.busy.set(false); }
+  }
+  protected async retryScan() {
+    this.busy.set(true); this.error.set('');
+    try { await this.library.retryScan(this.row().id); } catch (failure) { this.error.set(errorText(failure)); } finally { this.busy.set(false); }
   }
   protected removeRow() {
     if (this.row().document) { this.deleting.set(true); return; }

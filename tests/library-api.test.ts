@@ -35,7 +35,7 @@ function fakeStore(attempts: PracticeAttempt[]): LibraryStore {
     readLibrary: () => ({ courses: [course], documents: [doc] }), readWorkspaces: () => [], readProposals: () => [], readMarks: id => id === documentId ? [mark] : [],
     readPages: () => [{ page: 1, text: 'page text must not be exported' }], readFile: () => ({ data: Buffer.from('%PDF-bytes'), mimeType: 'application/pdf' }),
     readConcepts: () => [concept], readItems: ids => ids.includes(concept.id) ? [item] : [], readItemsById: ids => ids.includes(item.id) ? [item] : [],
-    readRevisions: () => [], readRevisionFile: () => null, readAnnotations: () => [], readLearnings: () => [],
+    readThinPages: () => [], readScan: () => [], readRevisions: () => [], readRevisionFile: () => null, readAnnotations: () => [], readLearnings: () => [],
     readAttempts: filter => attempts.filter(a => !filter.sinceDay || a.day >= filter.sinceDay), readSession: () => null, readFreeRecall: () => null, readFreeRecalls: () => [], readSnapshot: () => null, readWeekly: () => null,
     update: () => { throw new Error('read only'); },
   };

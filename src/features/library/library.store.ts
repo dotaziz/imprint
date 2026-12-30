@@ -50,7 +50,7 @@ export class LibraryStore {
   readonly details = this._details.asReadonly();
   readonly uploads = this._uploads.asReadonly();
   readonly dueCount = computed(() => this._data()?.courses.reduce((total, course) => total + (course.paused ? 0 : course.dueCount), 0) ?? 0);
-  private readonly extracting = computed(() => !!this._data()?.documents.some(document => document.status === 'extracting'));
+  private readonly extracting = computed(() => !!this._data()?.documents.some(document => document.status === 'extracting' || (document.scan && !document.scan.error && document.scan.read < document.scan.pages)));
 
   constructor() {
     void this.refresh();

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
-import { COURSE_TINTS, courseTint, UNSORTED_AREA_ID, type DocumentAnnotation, type LibraryCourse, type LibraryDocument, type LibraryMark, type LibraryWorkspace, type OrganizeProposal } from '../shared/library.js';
+import { COURSE_TINTS, courseTint, UNSORTED_AREA_ID, type DocumentAnnotation, type LibraryCourse, type LibraryDocument, type LibraryMark, type LibraryWorkspace, type OrganizeProposal, type ScannedPage } from '../shared/library.js';
 import type { Citation, PracticeConcept } from '../shared/practice.js';
 import type { ExtractedLearning, GeneratedItem, LearningInput, LibraryAI, LibraryStore, LibraryTx, OrganizeInput, OrganizeSuggestion, PageExtractor } from '../server/library-contracts.js';
 import type { Learning } from '../shared/learnings.js';
@@ -13,10 +13,10 @@ import { textPages } from '../shared/text-pages.js';
 
 type State = {
   courses: LibraryCourse[]; workspaces: LibraryWorkspace[]; proposals: OrganizeProposal[]; documents: LibraryDocument[]; marks: LibraryMark[]; pages: Map<string, { page: number; text: string }[]>;
-  files: Map<string, { data: Buffer; mimeType: string }>; concepts: PracticeConcept[]; learnings: Learning[]; numbers: Map<string, number>;
+  files: Map<string, { data: Buffer; mimeType: string }>; concepts: PracticeConcept[]; learnings: Learning[]; numbers: Map<string, number>; scans: Map<string, ScannedPage[]>;
 };
 function memoryStore() {
-  let state: State = { courses: [], workspaces: [], proposals: [], documents: [], marks: [], pages: new Map(), files: new Map(), concepts: [], learnings: [], numbers: new Map() };
+  let state: State = { courses: [], workspaces: [], proposals: [], documents: [], marks: [], pages: new Map(), files: new Map(), concepts: [], learnings: [], numbers: new Map(), scans: new Map() };
   const put = <T extends { id: string }>(list: T[], value: T) => { const i = list.findIndex(x => x.id === value.id); if (i < 0) list.push(structuredClone(value)); else list[i] = structuredClone(value); };
   const unsupported = () => { throw new Error('unused'); };
   const tx: LibraryTx = {
@@ -28,13 +28,14 @@ function memoryStore() {
     putDocument: d => put(state.documents, d),
     deleteDocument: id => { state.documents = state.documents.filter(d => d.id !== id); state.marks = state.marks.filter(m => m.documentId !== id); state.pages.delete(id); },
     putFile: (data, mimeType) => { const sha = createHash('sha256').update(data).digest('hex'); state.files.set(sha, { data, mimeType }); return sha; },
-    putPages: (documentId, pages) => state.pages.set(documentId, structuredClone(pages)),
+    putPages: (documentId, pages) => state.pages.set(documentId, [...(state.pages.get(documentId) ?? []).filter(p => !pages.some(q => q.page === p.page)), ...structuredClone(pages)].sort((a, b) => a.page - b.page)),
     putMark: m => put(state.marks, m),
     deleteMark: id => { state.marks = state.marks.filter(m => m.id !== id); },
     putConcept: c => put(state.concepts, c),
     putLearning: l => put(state.learnings, l),
     deleteLearning: id => { state.learnings = state.learnings.filter(l => l.id !== id); },
     nextLearningNumber: scope => { const next = (state.numbers.get(scope) ?? 0) + 1; state.numbers.set(scope, next); return next; },
+    putScan: (documentId, scan) => { state.scans.set(documentId, [...state.scans.get(documentId) ?? [], structuredClone(scan)]); },
     putRevision: unsupported, putAnnotations: unsupported,
     putItem: unsupported, putAttempt: unsupported, putSession: unsupported, putFreeRecall: unsupported, putWeekly: unsupported, saveSnapshot: unsupported,
   };
@@ -47,6 +48,7 @@ function memoryStore() {
     readPages: (documentId, from, to) => structuredClone((state.pages.get(documentId) ?? []).filter(p => p.page >= from && p.page <= to)),
     readFile: sha => state.files.get(sha) ?? null,
     readConcepts: filter => structuredClone(state.concepts.filter(c => (!filter?.courseId || c.courseId === filter.courseId) && (!filter?.status || c.status === filter.status) && (!filter?.dueOnOrBefore || c.schedule.dueDay <= filter.dueOnOrBefore) && (!filter?.documentId || c.documentId === filter.documentId))),
+    readThinPages: (documentId, characters) => (state.pages.get(documentId) ?? []).filter(p => p.text.trim().length < characters).map(p => p.page), readScan: documentId => structuredClone(state.scans.get(documentId) ?? []),
     readRevisions: () => [], readRevisionFile: () => null, readAnnotations: () => [],
     readLearnings: filter => structuredClone(state.learnings.filter(l => (!filter?.id || l.id === filter.id) && (!filter?.documentId || l.documentId === filter.documentId) && (!filter?.markId || l.markId === filter.markId)
       && (!filter?.workspaceId || l.workspaceId === filter.workspaceId) && (!filter?.courseId || l.courseId === filter.courseId))),

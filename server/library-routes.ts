@@ -3,6 +3,7 @@ import express, { Router, type NextFunction, type Request, type Response } from 
 import { z } from 'zod';
 import type { DocumentAnnotation, DocumentFormat, DocumentRevision, LibraryCourse, LibraryDocument, LibraryMark, LibraryView, LibraryWorkspace, OrganizeProposal } from '../shared/library.js';
 import { isPdf } from './pdf-pages.js';
+import type { ScanService } from './scan-service.js';
 
 export const MAX_UPLOAD_BYTES = 150 * 1024 * 1024;
 export const uuidPattern = /^[0-9a-f]{8}-[0-9a-f-]{27,36}$/i;
@@ -79,7 +80,7 @@ const uploaded = (req: Request) => {
 };
 const zoneOf = (req: Request) => zoneQuery.partial().parse(req.query).timeZone;
 
-export function libraryRoutes(service: LibraryApi, covers?: DocumentCovers) {
+export function libraryRoutes(service: LibraryApi, covers?: DocumentCovers, scans?: ScanService) {
   const router = Router();
   router.use((_req, res, next) => { res.setHeader('Cache-Control', 'private, no-store'); next(); });
   router.param('id', (_req, _res, next, id: string) => next(uuidPattern.test(id) ? undefined : new RouteError(400, 'Invalid library ID.')));
@@ -116,6 +117,12 @@ export function libraryRoutes(service: LibraryApi, covers?: DocumentCovers) {
   router.get('/documents/:id/revisions', async (req, res) => res.json(await service.revisions(req.params.id)));
   router.get('/documents/:id/revisions/:revision/file', async (req, res) => sendFile(res, await service.revisionFile(req.params.id, req.params.revision)));
   router.get('/documents/:id/annotations', async (req, res) => res.json(await service.annotations(req.params.id)));
+  router.get('/documents/:id/scan', async (req, res) => {
+    const { offset } = z.object({ offset: z.coerce.number().int().min(0).default(0) }).strict().parse(req.query);
+    await service.document(req.params.id);
+    res.json(scans?.pages(req.params.id, offset) ?? []);
+  });
+  router.post('/documents/:id/scan/retry', async (req, res) => { noBody(req); await service.document(req.params.id); scans?.retry(req.params.id); ok(res); });
   router.put('/documents/:id/position', async (req, res) => { await service.setPosition(req.params.id, req.body); ok(res); });
   router.delete('/documents/:id', async (req, res) => { await service.deleteDocument(req.params.id, keep(req)); ok(res); });
   router.post('/documents/:id/retry', async (req, res) => { noBody(req); res.status(202).json(await service.retryDocument(req.params.id)); });

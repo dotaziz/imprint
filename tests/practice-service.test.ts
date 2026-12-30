@@ -41,6 +41,8 @@ class FakeStore implements LibraryStore {
   readProposals() { return []; }
   readMarks(documentId: string) { return [...this.marks.values()].filter(m => m.documentId === documentId).map(m => structuredClone(m)); }
   readPages(documentId: string, from: number, to: number) { return (this.pages.get(documentId) ?? []).filter(p => p.page >= from && p.page <= to); }
+  readThinPages() { return []; }
+  readScan() { return []; }
   readFile() { return null; }
   readRevisions() { return []; }
   readRevisionFile() { return null; }
@@ -65,7 +67,7 @@ class FakeStore implements LibraryStore {
       putFile: () => '', putPages: (id, pages) => { this.pages.set(id, pages); }, putMark: put(this.marks), deleteMark: id => { this.marks.delete(id); },
       putConcept: put(this.concepts), putItem: put(this.items), putSession: put(this.sessions), putFreeRecall: put(this.recalls), putWeekly: put(this.weekly),
       putLearning: put(this.learnings), deleteLearning: id => { this.learnings.delete(id); }, nextLearningNumber: unused,
-      putWorkspace: unused, deleteWorkspace: unused, putProposal: unused, putRevision: unused, putAnnotations: unused,
+      putWorkspace: unused, deleteWorkspace: unused, putProposal: unused, putScan: unused, putRevision: unused, putAnnotations: unused,
       putAttempt: a => {
         const old = this.attempts.get(a.id);
         if (old && old.requestHash !== a.requestHash) throw new Error('requestHash mismatch');

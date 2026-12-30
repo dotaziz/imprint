@@ -2,12 +2,14 @@ import { booleanAttribute, ChangeDetectionStrategy, Component, computed, effect,
 import { LucideHighlighter, LucideLink2, LucideMessageSquareText } from '@lucide/angular';
 import { ANNOTATION_TAGS, type DocumentAnnotation, type DocumentRevision, type MarkAnchor, type ReadingPosition } from '../../../shared/library';
 import type { PassageThread } from '../../../shared/canvas';
+import type { ScannedPage } from '../../../shared/library';
 import { errorText, requestJson } from '../../lib/api';
 import { UiButtonComponent } from '../../components/ui/button.component';
 import { UiImprintLoaderComponent } from '../../components/ui/imprint-mark.component';
 import { UI_TOOLBAR } from '../../components/ui/toolbar.component';
 import { lastVisibleLine, quoteIn, selectedText } from './quote';
 import { applyTheme, configureViewer, EditorMode, isTypingIn, VIEWER_URL, type EditorManager, type ViewerApp, type ViewerWindow } from './pdf-viewer';
+import { ScanText } from './scan-text';
 import type { OutlineItem, PageState, ReaderSurfaceHandle, Save } from './surface';
 import { pageRects, ThreadMarks } from './thread-marks';
 
@@ -76,6 +78,8 @@ export class PdfSurfaceComponent implements PdfSurfaceHandle {
   readonly position = input<ReadingPosition>();
   readonly study = input(false, { transform: booleanAttribute });
   readonly threads = input<PassageThread[]>();
+  /** How many scanned pages have been read so far; undefined when the file has text of its own. */
+  readonly scanned = input<number>();
   readonly askable = input(false, { transform: booleanAttribute });
   readonly connectable = input(false, { transform: booleanAttribute });
   readonly pageChange = output<PageState>();
@@ -98,6 +102,8 @@ export class PdfSurfaceComponent implements PdfSurfaceHandle {
   private queue: Promise<void> = Promise.resolve();
   private anchorLine: { page: number; element: Element } | null = null;
   private marks: ThreadMarks | null = null;
+  private scan: ScanText | null = null;
+  private scanning: Promise<void> = Promise.resolve();
   /** Where to open first; read once, like React's start ref. */
   private start: { initialPage?: number; position?: ReadingPosition } | null = null;
   private readonly opened = signal(0);
@@ -122,12 +128,25 @@ export class PdfSurfaceComponent implements PdfSurfaceHandle {
       if (this.status() === 'ready') untracked(() => this.marks?.set(threads, this.revision));
     });
     effect(() => {
+      if (this.scanned() && this.status() === 'ready') untracked(() => void this.readScan());
+    });
+    effect(() => {
       const study = this.study(), current = this.viewer;
       if (this.status() !== 'ready' || !current) return;
       current.win.document.documentElement.classList.toggle('imprint-study', study);
       if (study) { current.app.pdfSidebar?.close(); current.app.findBar?.close(); }
       current.win.dispatchEvent(new Event('resize'));
     });
+  }
+
+  /** One request at a time: each asks for the pages after those already here. */
+  private readScan() {
+    return this.scanning = this.scanning.then(async () => {
+      const scan = this.scan;
+      if (!scan || scan.count >= (this.scanned() ?? 0)) return;
+      const pages = await requestJson<ScannedPage[]>(`${this.base()}/scan?offset=${scan.count}`);
+      if (this.scan === scan) scan.add(pages);
+    }).catch(error => console.warn('The text of scanned pages could not be loaded.', error));
   }
 
   protected left(x: number) {
@@ -217,7 +236,10 @@ export class PdfSurfaceComponent implements PdfSurfaceHandle {
       const doc = win.document;
       const threadMarks = new ThreadMarks(app, (thread, box) => this.openThread.emit({ thread, at: { x: box.left + box.width / 2, top: box.top, bottom: box.bottom } }));
       this.marks = threadMarks;
-      cleanups.push(() => { threadMarks.dispose(); this.marks = null; });
+      this.scan = new ScanText(win, app);
+      await this.readScan();
+      if (disposed) return;
+      cleanups.push(() => { threadMarks.dispose(); this.marks = null; this.scan = null; });
       applyTheme(doc);
       const theme = new MutationObserver(() => applyTheme(doc));
       theme.observe(window.document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class', 'style'] });

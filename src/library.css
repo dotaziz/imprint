@@ -38,6 +38,7 @@ a.resource-row-main:focus-visible { outline: var(--imprint-focus-outline); outli
 .resource-row-copy .ui-reading-line { max-width: 240px; }
 .resource-row[data-state="busy"] .resource-cover { opacity: .55; }
 .resource-row-actions { display: flex; align-items: center; gap: var(--imprint-space-1); }
+.resource-scan { display: flex; flex-wrap: wrap; align-items: center; gap: var(--imprint-space-2); color: var(--imprint-muted); font-size: var(--imprint-text-sm); }
 .resource-row-note { grid-column: 1 / -1; margin: 0 0 var(--imprint-space-3) calc(var(--imprint-space-4) + 40px + var(--imprint-space-4)); }
 .resource-menu-danger.ui-menu-item { color: var(--imprint-danger); }
 

@@ -541,6 +541,7 @@ export class LibraryService {
       const end = this.resolve(document, request.anchor);
       const start = sectionStart(marks, end);
       const reread = marks.some(m => !before(positionOf(m), end));
+      if (!reread) this.requireScanRead(document, start.page, end.page);
       const text = slicePages(this.store.readPages(documentId, start.page, end.page), start, end).map(p => p.text).join('').trim();
       const mark: LibraryMark = { id: request.id, documentId, createdAt: now(), timeZone: request.timeZone, anchor: request.anchor, section: { fromPage: start.page, toPage: end.page, offset: end.offset }, kind: reread ? 'reread' : 'new', recall: reread ? 'none' : text ? 'pending' : 'failed', ...(!reread && !text ? { error: NO_TEXT } : {}) };
       if (reread) {
@@ -554,6 +555,13 @@ export class LibraryService {
     if (mark.recall === 'pending' || mark.recall === 'generating') this.schedule({ kind: 'generate', id: mark.id });
     if (mark.kind === 'reread' && mark.learningId) this.schedule({ kind: 'relearn', id: mark.learningId });
     return mark;
+  }
+  /** Questions need the words: a section that is mostly scanned pages waits until they are read. */
+  private requireScanRead({ id, scan }: LibraryDocument, from: number, to: number) {
+    if (!scan || scan.read >= scan.pages || scan.error) return;
+    const read = new Set(this.store.readScan(id).map(page => page.page));
+    const unread = this.store.readThinPages(id, 20).filter(page => page >= from && page <= to && !read.has(page)).length;
+    if (unread * 2 > to - from + 1) throw new LibraryError(409, `Imprint is still reading these scanned pages (${scan.read} of ${scan.pages} done). Try again shortly.`);
   }
   async undoMark(markId: string) {
     const mark = this.store.update(tx => {
@@ -853,6 +861,7 @@ export class LibraryService {
       const { error: _error, ...rest } = current;
       tx.putDocument({ ...rest, status: 'ready', pageCount: pages.length, extractedPages: pages.length });
     });
+    this.onExtracted?.(documentId);
     if (!this.findDocument(documentId, false)?.workspaceId) this.schedule({ kind: 'organize', id: documentId });
   }
   private claim(markId: string) {

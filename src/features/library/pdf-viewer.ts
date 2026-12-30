@@ -15,6 +15,9 @@ export interface EventBus {
   dispatch(name: string, data: object): void;
 }
 export interface PageView {
+  /** 0 until the page has started drawing. */
+  renderingState: number;
+  reset(): void;
   div: HTMLDivElement;
   viewport: { convertToPdfPoint(x: number, y: number): number[] };
   pdfPage?: { view: number[]; getAnnotations(): Promise<Record<string, unknown>[]> };
@@ -43,20 +46,25 @@ export interface ViewerApp {
   initializedPromise: Promise<void>;
   initialBookmark: string | null;
   open(args: { url: string }): Promise<void>;
+  /** Called by open() with the parsed document, before any page is drawn. */
+  load(document: object): unknown;
   pdfDocument: (PDFDocumentProxy & { annotationStorage: AnnotationStorage }) | null;
   pdfViewer: {
     currentPageNumber: number; pagesCount: number; currentScale: number; currentScaleValue: string;
     getPageView(index: number): PageView | undefined;
+    update(): void;
     scrollPageIntoView(params: { pageNumber: number; destArray?: unknown[] }): void;
   };
   pdfLinkService: { goToDestination(dest: string | unknown[]): Promise<void> };
   eventBus: EventBus;
+  findController?: { setDocument(document: object): void } | null;
   zoomIn(): void;
   zoomOut(): void;
   pdfSidebar?: { close(): void } | null;
   findBar?: { open(): void; close(): void } | null;
 }
 export interface ViewerWindow extends Window {
+  ReadableStream: typeof ReadableStream;
   PDFViewerApplication: ViewerApp;
   PDFViewerApplicationOptions: { set(name: string, value: unknown): void };
   pdfjsLib: typeof import('pdfjs-dist');

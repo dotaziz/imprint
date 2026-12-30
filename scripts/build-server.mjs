@@ -21,7 +21,7 @@ const inlinePackages = {
 await rm(outdir, { recursive: true, force: true });
 const result = await build({
   absWorkingDir: root,
-  entryPoints: { index: 'server/index.ts', 'personalization-mcp-stdio': 'server/personalization-mcp-stdio.ts', 'search-embed-worker': 'server/search-embed-worker.ts', 'voice-worker': 'server/voice-worker.ts', backup: 'scripts/backup.mjs' },
+  entryPoints: { index: 'server/index.ts', 'personalization-mcp-stdio': 'server/personalization-mcp-stdio.ts', 'search-embed-worker': 'server/search-embed-worker.ts', 'voice-worker': 'server/voice-worker.ts', 'ocr-worker': 'server/ocr-worker.ts', backup: 'scripts/backup.mjs' },
   outdir,
   outExtension: { '.js': '.mjs' },
   bundle: true,

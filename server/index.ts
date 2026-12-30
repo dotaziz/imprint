@@ -5,6 +5,7 @@ import { dirname, join, resolve } from 'node:path';
 import { createModelRuntime } from './model-runtime.js';
 import { WorkerEmbedder } from './search-embedder.js';
 import { retrievalFromEnv } from './retrieval-service.js';
+import { WorkerScanReader } from './ocr-reader.js';
 import { WorkerTranscriber } from './voice-transcriber.js';
 
 const port = Number(process.env.PORT ?? 3001);
@@ -13,7 +14,7 @@ const modelPath = resolve(process.env.IMPRINT_MODEL_PATH || join(dirname(dbPath)
 const embedder = new WorkerEmbedder(modelPath);
 const transcriber = new WorkerTranscriber(modelPath);
 const retrieval = retrievalFromEnv(dirname(resolve(dbPath)), line => process.stderr.write(`${line}\n`));
-const app = createApp({ runtimeFactory: store => createModelRuntime(store, dbPath), embedder, transcriber, retrieval });
+const app = createApp({ runtimeFactory: store => createModelRuntime(store, dbPath), embedder, transcriber, scanReader: new WorkerScanReader(modelPath), retrieval });
 const server = app.listen(port, '127.0.0.1', () => {
   process.stdout.write(`Imprint API listening on http://127.0.0.1:${port}\n`);
   process.send?.({ type: 'ready', port });
@@ -29,6 +30,7 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) process.on(signal, () => {
   app.locals.aiPause?.stop();
   app.locals.assessments.stop();
   app.locals.library.stop();
+  app.locals.scans?.stop();
   app.locals.practice.stop();
   app.locals.agent?.stop();
   app.locals.awayService.stop();

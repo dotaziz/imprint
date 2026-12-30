@@ -1,4 +1,4 @@
-import type { DocumentAnnotation, DocumentRevision, LibraryCourse, LibraryDocument, LibraryMark, LibraryWorkspace, OrganizeProposal } from '../shared/library.js';
+import type { DocumentAnnotation, DocumentRevision, LibraryCourse, LibraryDocument, LibraryMark, LibraryWorkspace, OrganizeProposal, ScannedPage } from '../shared/library.js';
 import type { Learning } from '../shared/learnings.js';
 import type { BlockResult, BlockSpec } from '../shared/blocks.js';
 import type { ErrorMark, TranscriptSegment } from '../shared/answers.js';
@@ -12,6 +12,10 @@ export interface LibraryStore {
   readProposals(): OrganizeProposal[];
   readMarks(documentId: string): LibraryMark[];
   readPages(documentId: string, fromPage: number, toPage: number): { page: number; text: string }[];
+  /** Pages with fewer than `characters` characters of text, in order. */
+  readThinPages(documentId: string, characters: number): number[];
+  /** Pages whose text was read from a picture, in the order they were read. */
+  readScan(documentId: string): ScannedPage[];
   readFile(sha256: string): { data: Buffer; mimeType: string } | null;
   /** Saved revisions (1 and up), oldest first. Revision 0 is the document's original file. */
   readRevisions(documentId: string): DocumentRevision[];
@@ -43,6 +47,7 @@ export interface LibraryTx {
   deleteDocument(id: string): void;
   putFile(data: Buffer, mimeType: string): string;
   putPages(documentId: string, pages: { page: number; text: string }[]): void;
+  putScan(documentId: string, page: ScannedPage): void;
   /** Stores the bytes as the next revision, as a suffix of an earlier revision when they extend one. */
   putRevision(documentId: string, data: Buffer, createdAt: string): DocumentRevision;
   /** Replaces the document's annotations. */
