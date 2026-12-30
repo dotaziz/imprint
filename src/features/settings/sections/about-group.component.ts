@@ -5,19 +5,21 @@ import { UiButtonComponent } from '../../../components/ui/button.component';
 import { UI_DIALOG } from '../../../components/ui/dialog.component';
 import { errorText, requestJson } from '../../../lib/api';
 import { SettingsGroupComponent } from '../settings-group.component';
+import { ReportProblemComponent } from './report-problem.component';
 
 /** Version, licence and open-source licences, at the end of Your data. */
 @Component({
   selector: 'app-about-group',
-  imports: [UiAlertComponent, UiButtonComponent, UI_DIALOG, SettingsGroupComponent],
+  imports: [UiAlertComponent, UiButtonComponent, UI_DIALOG, SettingsGroupComponent, ReportProblemComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
   template: `@if (about(); as about) {
       <section appSettingsGroup title="About">
         <div class="settings-row"><span class="settings-row-label">Version</span><span class="settings-status">{{ about.version }}</span></div>
         @if (about.licence) { <div class="settings-row"><span class="settings-row-label">Licence</span><span class="settings-status">{{ about.licence }}</span></div> }
-        @if (about.dependencies.length > 0) {
-          <div class="settings-row settings-row-actions">
+        <div class="settings-row settings-row-actions">
+          <app-report-problem [version]="about.version" />
+          @if (about.dependencies.length > 0) {
             <button appUiButton variant="outline" size="sm" (click)="licences.set(true)">Open-source licences</button>
             <app-ui-dialog [(open)]="licences" panelClass="settings-licences">
               <ng-template appUiDialogContent>
@@ -29,8 +31,8 @@ import { SettingsGroupComponent } from '../settings-group.component';
                 </dl>
               </ng-template>
             </app-ui-dialog>
-          </div>
-        }
+          }
+        </div>
       </section>
     } @else if (error()) {
       <div appUiAlert variant="destructive">{{ error() }}</div>

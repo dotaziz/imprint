@@ -108,3 +108,19 @@ test('any call that works while paused ends the pause and restarts the saved wor
 test('reset time: an exact time from account data wins', () => {
   assert.equal(at("You've hit your limit · resets 3pm Resets at 2026-12-17T19:30:00.000Z."), '2026-12-17T19:30:00.000Z');
 });
+
+test('a refused sign-in is shown until a check or a call works', async () => {
+  let signedOut = true;
+  const refuse = async () => { if (signedOut) throw new LearningProviderError('CLAUDE_AUTH', 'x'); return { text: 'ok' }; };
+  const pause = new AiPauseService({ now: () => now, timeZone: () => 'UTC', provider: () => 'claude', probe: async () => { await refuse(); }, resume: async () => 0 });
+  try {
+    await assert.rejects(pause.guard({ model: 'test', run: refuse } as unknown as LearningAgentProvider).run({} as never));
+    assert.equal(pause.view().signIn?.provider, 'claude');
+    assert.equal(pause.view().pause, null);
+    await pause.recheck();
+    assert.equal(pause.view().signIn?.provider, 'claude');
+    signedOut = false;
+    await pause.recheck();
+    assert.equal(pause.view().signIn, null);
+  } finally { pause.stop(); }
+});

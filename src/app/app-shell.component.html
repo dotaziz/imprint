@@ -141,7 +141,7 @@
         </ng-template>
       </header>
     }
-    <app-ai-pause-banner />
+    <app-status-bar />
     <main class="main-area shell-sheet" [attr.data-route]="navigation.route().view"><ng-content /></main>
   </div>
   @if (narrow()) {
@@ -161,6 +161,7 @@
     </nav>
   }
   <ng-content select="[slot=overlays]" />
+  <app-ui-toaster />
 </div>
 
 <ng-template #bottomRow let-item>

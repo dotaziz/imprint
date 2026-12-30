@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { addDays } from '../shared/spacing.js';
-import type { AiPause } from '../shared/ai-pause.js';
+import type { AiPause, AiPauseView, SignInNeeded } from '../shared/ai-pause.js';
 import { zonedTime } from './agent-planner.js';
 import { LearningProviderError, type LearningAgentProvider } from './learning-provider.js';
 
@@ -11,6 +11,11 @@ import { LearningProviderError, type LearningAgentProvider } from './learning-pr
 
 /** Codes that mean waiting, not retrying soon: a spent usage limit, or no plan or credit. Short rate limits are not pauses. */
 const PAUSE_CODES: Record<string, AiPause['kind']> = { CLAUDE_LIMIT: 'limit', CODEX_LIMIT: 'limit', CLAUDE_BILLING: 'billing', API_CREDITS: 'billing' };
+const SIGN_IN: Record<string, SignInNeeded> = {
+  CLAUDE_AUTH: { provider: 'claude', message: 'Imprint can’t use your Claude account. Your work is saved. Run claude in a terminal and sign in.' },
+  CODEX_AUTH: { provider: 'codex', message: 'Imprint can’t use your Codex account. Your work is saved. Run codex login in a terminal and sign in with ChatGPT.' },
+  API_AUTH: { provider: 'openai', message: 'OpenAI refused the API key. Your work is saved. Check OPENAI_API_KEY, then restart Imprint.' },
+};
 export const PAUSED_TEXT = 'Imprint will continue automatically';
 export const isPausedFailure = (error: string | undefined) => Boolean(error?.includes(PAUSED_TEXT));
 /** How often to look again when the provider did not say when it resets. */
@@ -94,6 +99,7 @@ export interface AiPauseOptions {
 
 export class AiPauseService {
   private pause: AiPause | null = null;
+  private signIn: SignInNeeded | null = null;
   private lastResumed: { at: string; count: number; pauseId: string } | null = null;
   private timer?: NodeJS.Timeout;
   private probing = false;
@@ -106,11 +112,16 @@ export class AiPauseService {
 
   current(): AiPause | null { return this.pause; }
   resumed() { return this.lastResumed; }
+  view(): AiPauseView { return { pause: this.pause, signIn: this.signIn, resumed: this.lastResumed }; }
   stop() { this.stopped = true; clearTimeout(this.timer); }
 
   /** Records a pause from a provider failure; returns the failure to throw in its place, which carries the learner's message. */
   observe(error: unknown): unknown {
-    if (!(error instanceof LearningProviderError) || !PAUSE_CODES[error.code]) return error;
+    if (!(error instanceof LearningProviderError)) return error;
+    if (SIGN_IN[error.code]) this.signIn = SIGN_IN[error.code];
+    if (!PAUSE_CODES[error.code]) return error;
+    // A spent plan answers only an account that is signed in.
+    this.signIn = null;
     const now = this.now(), zone = this.options.timeZone(), kind = PAUSE_CODES[error.code];
     const provider = error.code.startsWith('CLAUDE_') ? 'claude' : error.code.startsWith('CODEX_') ? 'codex' : error.code.startsWith('API_') ? 'openai' : this.options.provider();
     const until = kind === 'limit' ? parseResetAt(error.detail, now, zone) : null;
@@ -143,6 +154,7 @@ export class AiPauseService {
       this.check();
       let result: R;
       try { result = await fn.apply(self, args); } catch (error) { throw this.observe(error); }
+      this.signIn = null;
       if (this.pause && !this.probing) void this.end(this.pause);
       return result;
     };
@@ -168,6 +180,16 @@ export class AiPauseService {
       : this.pause.kind === 'billing' ? BILLING_PROBE_MS : PROBE_MS;
     this.timer = setTimeout(() => void this.tryResume(), Math.min(wait, 2 ** 31 - 1));
     this.timer.unref?.();
+  }
+
+  /** The learner's "Check again": whichever of the two is in the way. */
+  async recheck() {
+    if (this.pause) return void await this.tryResume();
+    if (!this.signIn || this.probing || this.stopped) return;
+    this.probing = true;
+    try { await this.options.probe(); this.signIn = null; }
+    catch (error) { this.observe(error); }
+    finally { this.probing = false; }
   }
 
   /** Probes once; on success the pause ends and saved work is retried. A failing probe keeps the pause and tries later. */

@@ -9,8 +9,11 @@ export interface AiPause {
   until: string | null;
   message: string;
 }
+/** The AI account was refused: only the learner can sign in again. */
+export interface SignInNeeded { provider: string; message: string }
 export interface AiPauseView {
   pause: AiPause | null;
+  signIn: SignInNeeded | null;
   /** The last pause that ended, and how much saved work was restarted. */
   resumed: { at: string; count: number; pauseId: string } | null;
 }

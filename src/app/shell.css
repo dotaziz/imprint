@@ -6,7 +6,7 @@
   --shell-gutter: 8px;
   --shell-bottombar-height: 0px;
   /* Vertical space the frame takes from the viewport; pages size to calc(100dvh - var(--shell-chrome-height)). */
-  --shell-chrome-height: calc(var(--shell-topbar-height) + var(--shell-gutter) + var(--shell-bottombar-height));
+  --shell-chrome-height: calc(var(--shell-topbar-height) + var(--shell-gutter) + var(--shell-bottombar-height) + var(--shell-status-height, 0px));
   --placebar-height: var(--shell-chrome-height);
 }
 @media (max-width: 760px) {

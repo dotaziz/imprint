@@ -21,7 +21,7 @@ import { PersonalizationError, PersonalizationWorkspace } from './personalizatio
 import { createPersonalizedAsk } from './personalization-ai.js';
 import type { ModelRuntime } from './model-runtime.js';
 import { AiPauseService, isPausedFailure } from './ai-pause.js';
-import type { AiPauseView } from '../shared/ai-pause.js';
+import { describeProblem, ProblemLog, routeShape, type ProblemsView } from '../shared/problems.js';
 import { profileDefaults } from './personalization-tools.js';
 import type { LibraryStore } from './library-contracts.js';
 import type { PracticeAttempt, PracticeMap } from '../shared/practice.js';
@@ -495,8 +495,14 @@ export function createApp(options: AppOptions = {}) {
   } }));
   app.use('/api/work', pastWorkRoutes(libraryStore));
   if (agent) app.use('/api/agent', agentRoutes(agent));
-  app.get('/api/ai-pause', (_req, res) => { res.json({ pause: aiPause.current(), resumed: aiPause.resumed() } satisfies AiPauseView); });
-  app.post('/api/ai-pause/check', async (_req, res) => { await aiPause.tryResume(); res.json({ pause: aiPause.current(), resumed: aiPause.resumed() } satisfies AiPauseView); });
+  app.get('/api/ai-pause', (_req, res) => { res.json(aiPause.view()); });
+  app.post('/api/ai-pause/check', async (_req, res) => { await aiPause.recheck(); res.json(aiPause.view()); });
+  const problems = new ProblemLog();
+  app.get('/api/problems', (_req, res) => {
+    const selection = runtime?.settings.selection();
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.json({ platform: `${process.platform} ${process.arch}`, runtime: `Node ${process.versions.node}`, provider: selection?.provider ?? null, model: selection?.model ?? null, problems: problems.list() } satisfies ProblemsView);
+  });
   app.get('/api/health', (_req, res) => res.json({ status: 'ok', aiConfigured, model: runtime?.personalizationProvider?.model ?? model, storage: 'sqlite',
     mainTutor: { configured: Boolean(learning.provider), model: learning.provider?.model ?? null } }));
   app.get('/api/model-settings', async (_req, res) => {
@@ -833,6 +839,9 @@ export function createApp(options: AppOptions = {}) {
     const e = error as { type?: string; status?: number };
     if (e?.type === 'entity.too.large' || e?.status === 413) return res.status(413).json({ error: `Request to ${req.method} ${req.originalUrl.split('?')[0]} exceeds the 7 MB limit.` });
     if (e?.type === 'entity.parse.failed') return res.status(400).json({ error: 'Invalid JSON.' });
+    const problem = describeProblem(error, `${req.method} ${routeShape(req.originalUrl)}`);
+    problems.record(problem);
+    console.error('Request failed.', JSON.stringify(problem));
     return res.status(500).json({ error: 'Server could not complete the request.' });
   });
   return app;

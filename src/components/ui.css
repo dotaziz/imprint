@@ -592,3 +592,10 @@ a.ui-button { text-decoration: none; }
   .ui-slider-control { min-height: var(--imprint-target-min); }
   .ui-kbd, .ui-shortcut { display: none; }
 }
+
+.ui-toaster { position: fixed; inset: auto 0 var(--imprint-space-6); z-index: var(--imprint-z-toast); display: flex; justify-content: center; padding: 0 var(--imprint-space-4); pointer-events: none; }
+.ui-toast { display: flex; align-items: center; gap: var(--imprint-space-2); max-width: 480px; padding: var(--imprint-space-2) var(--imprint-space-2) var(--imprint-space-2) var(--imprint-space-4); background: var(--imprint-surface-raised); color: var(--imprint-text); border: 1px solid var(--imprint-border); border-radius: var(--imprint-radius-surface); box-shadow: var(--imprint-elevation-2); font-size: var(--imprint-text-sm); pointer-events: auto; animation: ui-toast-in var(--imprint-duration-base) var(--imprint-ease-out); }
+.ui-toast-message { min-width: 0; overflow-wrap: anywhere; }
+.ui-toast > .ui-button { flex: none; }
+@keyframes ui-toast-in { from { opacity: 0; transform: translateY(8px); } }
+@media (max-width: 760px) { .ui-toaster { bottom: calc(72px + env(safe-area-inset-bottom)); } }

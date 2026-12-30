@@ -24,7 +24,8 @@ import { SHELL_LIBRARY, SHELL_PLUGINS } from './shell-ports';
 import { placesKeys, ShortcutsService } from './shortcuts.service';
 import { TabsStore, type Tab } from './tabs.store';
 import { TopBarService } from './top-bar.service';
-import { AiPauseBannerComponent } from '../features/notifications/ai-pause-banner.component';
+import { UiToasterComponent } from '../components/ui/toaster.component';
+import { StatusBarComponent } from '../features/notifications/status-bar.component';
 
 type ShellView = {
   id: string; label: string; icon: LucideIconInput; to?: string; run?: () => void;
@@ -39,7 +40,7 @@ type TabIcon = { kind: 'file' | 'puzzle' | 'house' | 'inbox' } | { kind: 'tint';
 @Component({
   selector: 'app-shell',
   imports: [
-    NgTemplateOutlet, AiPauseBannerComponent, AppLinkComponent, UiButtonComponent, UiCourseDotDirective, UiImprintWordmarkComponent, UiShortcutComponent,
+    NgTemplateOutlet, StatusBarComponent, UiToasterComponent, AppLinkComponent, UiButtonComponent, UiCourseDotDirective, UiImprintWordmarkComponent, UiShortcutComponent,
     UiTooltipDirective, ...UI_MENU, ...UI_SHEET, ExplorerComponent, LucideDynamicIcon, LucideArrowLeft, LucideArrowRight, LucideChevronLeft,
     LucideChevronsLeft, LucideEllipsisVertical, LucideFileText, LucideHouse, LucideInbox, LucidePanelLeft, LucidePlus, LucidePuzzle, LucideSettings2, LucideX,
   ],

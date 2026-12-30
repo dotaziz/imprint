@@ -1,7 +1,8 @@
 import { inject, Injectable } from '@angular/core';
 import { courseTint, leastUsedTint, type CourseTint, type LibraryView, type OrganizeAction, type OrganizeProposal } from '../../../shared/library';
 import { requestJson } from '../../lib/api';
-import { LibraryStore } from '../library/library.store';
+import { ToastStore } from '../../components/ui/toast.store';
+import { LibraryStore, type Placement } from '../library/library.store';
 
 /** A destination chosen in the picker; titles mark an area or workspace that does not exist yet. */
 export type PlaceChoice = { areaId: string; workspaceId: string; newAreaTitle?: string; newWorkspaceTitle?: string };
@@ -21,6 +22,7 @@ export function choiceActions(choice: PlaceChoice, documentIds: string[]): Organ
 @Injectable({ providedIn: 'root' })
 export class OrganizeStore {
   private readonly library = inject(LibraryStore);
+  private readonly toasts = inject(ToastStore);
 
   private async decide(id: string, action: 'accept' | 'undo' | 'change', body?: unknown) {
     this.library.applyView(await requestJson<LibraryView>(base + encodeURIComponent(id) + '/' + action, { method: 'POST', ...(body ? { body: JSON.stringify(body) } : {}) }));
@@ -39,11 +41,16 @@ export class OrganizeStore {
     this.library.putProposal(await requestJson<OrganizeProposal>(base + encodeURIComponent(id) + '/dismiss', { method: 'POST' }));
   }
 
-  /** Applies a learner's own move, creating the chosen area or workspace first. */
+  /** Applies a learner's own move, creating the chosen area or workspace first, and offers to put the resource back. */
   async place(documentId: string, choice: PlaceChoice) {
+    const before = this.library.data()?.documents.find(item => item.id === documentId);
+    if (choice.workspaceId && before?.workspaceId === choice.workspaceId) return;
+    const previous: Placement = before?.courseId && before.workspaceId ? { courseId: before.courseId, workspaceId: before.workspaceId } : {};
     const areaId = choice.newAreaTitle ? (await this.library.createCourse(choice.newAreaTitle)).id : choice.areaId;
     const workspaceId = choice.newWorkspaceTitle ? (await this.library.createWorkspace(areaId, choice.newWorkspaceTitle)).id : choice.workspaceId;
     await this.library.placeDocument(documentId, { courseId: areaId, workspaceId });
+    const title = choice.newWorkspaceTitle ?? this.library.data()?.workspaces.find(item => item.id === workspaceId)?.title ?? 'the workspace';
+    this.toasts.show(`Moved to ${title}`, { label: 'Undo', run: () => this.library.placeDocument(documentId, previous) });
   }
 
   /** Where a proposal puts things, named from the library (or from the proposal for what it creates). Reads the library signal. */
