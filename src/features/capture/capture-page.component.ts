@@ -6,10 +6,11 @@ import { UiCardDirective } from '../../components/ui/card.directive';
 import { UiTextareaDirective } from '../../components/ui/input.directive';
 import { PhotoCaptureComponent } from '../../components/photos/photo-capture.component';
 import { AutoCheckStore } from './auto-check.store';
-import type { Capture } from './capture';
+import { heardKey, type Capture } from './capture';
 import { injectStillCheck } from './live-paper';
 import { LiveWordsComponent } from './live-words.component';
 import { SpokenAnswersComponent } from './spoken-answers.component';
+import { SpokenTextComponent } from './spoken-text.component';
 import { VoiceSetupComponent } from './voice-setup.component';
 
 /**
@@ -20,7 +21,7 @@ import { VoiceSetupComponent } from './voice-setup.component';
  */
 @Component({
   selector: 'app-capture-page',
-  imports: [UiAlertComponent, UiButtonComponent, UiCardDirective, UiTextareaDirective, PhotoCaptureComponent, SpokenAnswersComponent, LiveWordsComponent, VoiceSetupComponent, LucideX],
+  imports: [UiAlertComponent, UiButtonComponent, UiCardDirective, UiTextareaDirective, PhotoCaptureComponent, SpokenAnswersComponent, SpokenTextComponent, LiveWordsComponent, VoiceSetupComponent, LucideX],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
   template: `@if (capture().camera() && !locked()) {
@@ -44,11 +45,13 @@ import { VoiceSetupComponent } from './voice-setup.component';
         }</div>
       }
       @if (capture().voice.recordings().length) {
-        <app-spoken-answers [recordings]="capture().voice.recordings()" [remove]="locked() ? undefined : removeRecording" />
+        <app-spoken-answers [recordings]="capture().voice.recordings()" [remove]="locked() ? undefined : removeRecording" [voice]="locked() ? undefined : capture().voice" />
       }
       @for (words of capture().heard(); track $index) {
         <figure class="spoken-answer spoken-answer-bar">
-          <figcaption class="spoken-transcript">{{ words }}</figcaption>
+          <figcaption>
+            <app-spoken-text [text]="words" [key]="heardKey($index)" [voice]="capture().voice" [save]="locked() ? undefined : correctHeard" />
+          </figcaption>
           @if (!locked()) {
             <button appUiButton variant="icon" [attr.aria-label]="'Remove what you said ' + ($index + 1)" (click)="capture().removeHeard($index)"><svg lucideX [size]="14" /></button>
           }
@@ -85,6 +88,8 @@ export class CapturePageComponent {
     const { photos, voice } = this.capture();
     return !photos.images().length && !this.capture().typing() && !voice.recordings().length && !this.capture().heard().length && !voice.listening() && !voice.busy() && !voice.setup();
   });
+  protected readonly heardKey = heardKey;
+  protected readonly correctHeard = (text: string, key: string) => this.capture().correctHeard(key, text);
   protected readonly removeRecording = (index: number) => this.capture().voice.remove(index);
 
   constructor() {

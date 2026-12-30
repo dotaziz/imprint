@@ -145,7 +145,7 @@ export class ChatComposerComponent {
   protected readonly blocked = computed(() => this.sendDisabled() || !!this.photos()?.busy() || !!this.capture()?.settling());
   /** Why Send is off, when it is: an empty composer, or a photo still being read. */
   protected readonly sendTip = computed(() => !this.blocked() ? 'Send'
-    : this.photos()?.busy() || this.capture()?.settling() ? 'Wait for the photo to finish'
+    : this.photos()?.busy() || this.capture()?.settling() ? 'Finish your photo, recording or correction first'
     : !this.value().trim() && !this.photos()?.images().length ? 'Write or attach something first' : 'Send');
 
   constructor() {

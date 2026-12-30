@@ -4,7 +4,8 @@ import type { Recording } from '../../../shared/answers';
 import { UiButtonComponent } from '../../components/ui/button.component';
 import { AudioPlayerComponent } from './audio-player.component';
 import type { Players } from './marks';
-import { recordingAudio } from './recordings';
+import { recordingAudio, type Recordings } from './recordings';
+import { SpokenTextComponent } from './spoken-text.component';
 
 /**
  * SpokenAnswers: the local recording, with its transcript when known. `remove` (React's onRemove) is a function
@@ -12,7 +13,7 @@ import { recordingAudio } from './recordings';
  */
 @Component({
   selector: 'app-spoken-answers',
-  imports: [AudioPlayerComponent, UiButtonComponent, LucideX],
+  imports: [AudioPlayerComponent, SpokenTextComponent, UiButtonComponent, LucideX],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
   template: `<div class="spoken-answers">
@@ -24,7 +25,9 @@ import { recordingAudio } from './recordings';
             <button appUiButton variant="icon" [attr.aria-label]="'Remove recording ' + (index + 1)" (click)="onRemove(index)"><svg lucideX [size]="14" /></button>
           }
         </div>
-        @if (transcriptOf(recording); as transcript) { <figcaption class="spoken-transcript">{{ transcript.text }}</figcaption> }
+        @if (transcriptOf(recording); as transcript) { <figcaption>
+          <app-spoken-text [text]="transcript.text" [key]="idOf(recording)" [label]="'recording ' + (index + 1)" [voice]="voice()" [save]="voice() ? correct : undefined" />
+        </figcaption> }
       </figure>
     }
   </div>`,
@@ -33,8 +36,11 @@ export class SpokenAnswersComponent {
   readonly recordings = input.required<(Recording | string)[]>();
   readonly players = input<Players>();
   readonly remove = input<(index: number) => void>();
+  /** The draft's recordings, while their words can still be corrected. */
+  readonly voice = input<Recordings>();
 
   private readonly audios = viewChildren(AudioPlayerComponent);
+  protected readonly correct = (text: string, id: string) => this.voice()!.correct(id, text);
   protected readonly idOf = (recording: Recording | string) => typeof recording === 'string' ? recording : recording.id;
   protected readonly audioOf = (recording: Recording | string) => recordingAudio(this.idOf(recording));
   protected readonly secondsOf = (recording: Recording | string) => typeof recording === 'string' ? undefined : recording.durationMs / 1000;

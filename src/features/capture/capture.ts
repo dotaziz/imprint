@@ -69,17 +69,20 @@ export function injectCaptureState(photosKey: () => string, text: () => string, 
   return {
     photos, voice, lens, text, typed, canType,
     heard: heard.asReadonly(), earlierPages: earlierPages.asReadonly(),
-    removeHeard: (index: number) => heard.update(current => current.filter((_, i) => i !== index)),
+    removeHeard: (index: number) => { voice.edit(null); heard.update(current => current.filter((_, i) => i !== index)); },
+    correctHeard: async (key: string, text: string) => heard.update(current => current.map((words, i) => heardKey(i) === key ? text : words)),
     typing: computed(() => canType() && typingState()),
     camera: camera.asReadonly(), live,
     setCamera: (on: boolean) => camera.set(on),
     setText, snap,
     startTyping: () => { camera.set(false); typingState.set(true); },
-    ready: computed(() => !photos.busy() && !voice.busy() && !voice.listening()
+    ready: computed(() => !photos.busy() && !voice.busy() && !voice.listening() && !voice.editing()
       && (!!typed() || photos.images().length > 0 || voice.recordings().length > 0 || heard().length > 0 || live())),
     clear: () => { photos.clear(); voice.clear(); heard.set([]); earlierPages.set([]); notesPage = []; },
   };
 }
+/** Names a phone video's words while they are being corrected (voice.editing). */
+export const heardKey = (index: number) => 'heard-' + index;
 export type Capture = ReturnType<typeof injectCaptureState>;
 
 /** Everything the learner said: phone videos and recordings, as transcripts. */

@@ -500,7 +500,7 @@ export function createApp(options: AppOptions = {}) {
   app.use('/api/plugins', pluginsRoutes(plugins));
   app.use('/api/mindmaps', mindMapRoutes(mindMaps));
   app.use('/api/answers', answersRoutes({ library: libraryStore, ai: answersAI, preferences: readPreferences }));
-  if (voice && options.transcriber) app.use('/api/voice', voiceRoutes(voice, voiceStore, options.transcriber, spokenLanguage));
+  if (voice && options.transcriber) app.use('/api/voice', voiceRoutes(voice, voiceStore, options.transcriber, spokenLanguage, id => voiceStore.handedIn(id)));
   if (search) app.use('/api/search', searchRoutes(search, { ask: new AskService(search, () => learning.provider), withheld: (ids, timeZone) => {
     const reveal = learningReveal(libraryStore, libraryStore.readLearnings().filter(l => ids.includes(l.id)), localDay(new Date().toISOString(), timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone));
     return new Set(ids.filter(id => reveal.get(id) !== 'shown'));

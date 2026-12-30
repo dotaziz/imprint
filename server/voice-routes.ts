@@ -1,8 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import express, { Router, type NextFunction, type Request, type Response } from 'express';
-import { MAX_RECORDING_BYTES, type Recording } from '../shared/answers.js';
+import { z } from 'zod';
+import { MAX_RECORDING_BYTES, MAX_TRANSCRIPT, type Recording } from '../shared/answers.js';
 import { RouteError, statusOf, uuidPattern } from './library-routes.js';
 import type { Transcriber } from './voice-transcriber.js';
+import { corrected } from './voice-correction.js';
 import type { VoiceStore } from './voice-store.js';
 import { decodeAudio, readPcm, readWav, VoiceError } from './voice-wav.js';
 
@@ -38,8 +40,10 @@ export function createVoiceService(store: VoiceStore, transcriber: Transcriber, 
   };
 }
 
-/** Mounted under /api/voice. */
-export function voiceRoutes(service: VoiceService, store: VoiceStore, transcriber: Transcriber, language: () => Promise<string>) {
+const correctionSchema = z.object({ transcript: z.string().trim().min(1).max(MAX_TRANSCRIPT) }).strict();
+
+/** Mounted under /api/voice. handedIn: whether an answer already uses the recording, which fixes its words. */
+export function voiceRoutes(service: VoiceService, store: VoiceStore, transcriber: Transcriber, language: () => Promise<string>, handedIn: (recordingId: string) => boolean = () => false) {
   const router = Router();
   const live = async <T>(work: Promise<T>) => {
     try { return await work; }
@@ -70,6 +74,16 @@ export function voiceRoutes(service: VoiceService, store: VoiceStore, transcribe
     const recording = store.get(req.params.id);
     if (!recording) throw new RouteError(404, 'Recording not found.');
     res.json(recording);
+  });
+  router.patch('/recordings/:id', (req, res) => {
+    const request = correctionSchema.safeParse(req.body);
+    if (!request.success) throw new RouteError(400, 'Write what you said, or remove the recording.');
+    const recording = store.get(req.params.id);
+    if (!recording) throw new RouteError(404, 'Recording not found.');
+    if (handedIn(recording.id)) throw new RouteError(409, 'This answer is already handed in, so its words can no longer change.');
+    const next = corrected(recording, request.data.transcript);
+    if (next !== recording) store.update(next);
+    res.json(next);
   });
   router.get('/recordings/:id/audio', (req, res) => {
     const audio = store.audio(req.params.id);

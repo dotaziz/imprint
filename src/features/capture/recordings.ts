@@ -46,6 +46,8 @@ export function injectRecordings(owner: () => string) {
   const behind = signal(false);
   /** Voice was pressed before its model is on this computer: VoiceSetup is shown. */
   const setup = signal(false);
+  /** Whose words are being corrected: a recording's id, or any other key the caller uses. One at a time. */
+  const editing = linkedSignal<string, string | null>({ source: key, computation: () => null });
   const model = inject(VoiceModelStore);
   let words: LiveWords | null = null;
   let stopLevel: (() => void) | null = null;
@@ -139,11 +141,23 @@ export function injectRecordings(owner: () => string) {
     finally { busy.set(false); live.set(null); }
   }
 
+  /** Saves the learner's wording; rejects with the reason. */
+  async function correct(id: string, transcript: string) {
+    const target = untracked(key);
+    const recording = await requestJson<Recording>('/api/voice/recordings/' + encodeURIComponent(id), { method: 'PATCH', body: JSON.stringify({ transcript }), headers: { 'Content-Type': 'application/json' } },
+      { fallbackError: 'Could not save your correction. Try again.' });
+    save(read(target).map(entry => entry.id === id ? recording : entry), target);
+  }
+
   return {
+    editing: editing.asReadonly(), edit: (what: string | null) => editing.set(what), correct,
     recordings: recordings.asReadonly(), listening: listening.asReadonly(), busy: busy.asReadonly(), behind: behind.asReadonly(), live: live.asReadonly(), levels: levels.asReadonly(), seconds: seconds.asReadonly(), setup: setup.asReadonly(), error: error.asReadonly(),
     setError: (message: string) => error.set(message), start, stop, closeSetup: () => setup.set(false),
-    remove: (index: number) => save(untracked(recordings).filter((_, i) => i !== index)),
-    clear: () => save([]),
+    remove: (index: number) => {
+      if (untracked(recordings)[index]?.id === untracked(editing)) editing.set(null);
+      save(untracked(recordings).filter((_, i) => i !== index));
+    },
+    clear: () => { editing.set(null); save([]); },
     transcript: computed(() => recordings().map(recording => recording.transcript).join('\n')),
   };
 }

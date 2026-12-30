@@ -35,7 +35,7 @@ export function injectComposerCapture(owner: () => string, where: () => Omit<Lea
     setFocused: (value: boolean) => focused.set(value),
     take,
     hasWork: computed(() => photos.images().length > 0 || voice.recordings().length > 0 || capture.heard().length > 0 || capture.live()),
-    settling: computed(() => photos.busy() || voice.busy() || voice.listening()),
+    settling: computed(() => photos.busy() || voice.busy() || voice.listening() || !!voice.editing()),
     voiceError: voice.error,
     setVoiceError: voice.setError,
     clear: () => { capture.clear(); capture.setCamera(false); },

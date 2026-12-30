@@ -15,6 +15,8 @@ export interface TranscriptSegment { start: number; end: number; text: string }
 export interface Recording {
   id: string; createdAt: string; durationMs: number; language: string;
   transcript: string; segments: TranscriptSegment[];
+  /** What Imprint first wrote down, once the learner has corrected it. */
+  original?: string;
 }
 
 export type VoiceModelState = 'absent' | 'downloading' | 'ready' | 'failed';
@@ -23,6 +25,7 @@ export interface VoiceModelStatus { model: string; state: VoiceModelState; error
 /** What has been heard so far while recording. pending may still be rewritten; the saved transcript is made afresh from the whole recording. */
 export interface LiveText { settled: string; pending: string }
 
+export const MAX_TRANSCRIPT = 20_000;
 export const MAX_RECORDING_BYTES = 24_000_000;
 
 /** API contract
@@ -33,6 +36,7 @@ export const MAX_RECORDING_BYTES = 24_000_000;
  * DELETE /api/voice/live/:id                → {}
  * POST /api/voice/recordings  (body: audio/wav, 16 kHz mono 16-bit PCM, ≤ MAX_RECORDING_BYTES) → Recording  (transcribed locally; empty transcript when nothing was heard)
  * GET  /api/voice/recordings/:id             → Recording
+ * PATCH /api/voice/recordings/:id {transcript} → Recording  (the learner's correction; 409 once an answer with it is handed in)
  * GET  /api/voice/recordings/:id/audio       → audio/wav
  * POST /api/answers/watch {itemId, image}    → { hint: string | null }  (403 unless "watch while I work" is on; the frame is not stored)
  */

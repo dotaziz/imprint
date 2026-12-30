@@ -18,6 +18,15 @@ export class VoiceStore {
     return row && { data: Buffer.from(row.audio), mimeType: row.mime_type };
   }
 
+  /** Whether an answer already uses this recording. */
+  handedIn(id: string): boolean {
+    return !!this.db.prepare('SELECT 1 FROM practice_attempts WHERE learner_id = ? AND instr(payload, ?) > 0 LIMIT 1').get(this.learnerId, id);
+  }
+
+  update(recording: Recording) {
+    this.db.prepare('UPDATE voice_recordings SET payload = ? WHERE learner_id = ? AND id = ?').run(JSON.stringify(recording), this.learnerId, recording.id);
+  }
+
   put(recording: Recording, audio: Buffer, mimeType: string) {
     this.db.prepare('INSERT INTO voice_recordings (learner_id, id, created_at, mime_type, audio, payload) VALUES (?, ?, ?, ?, ?, ?)')
       .run(this.learnerId, recording.id, recording.createdAt, mimeType, audio, JSON.stringify(recording));
